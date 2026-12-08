@@ -75,6 +75,14 @@
      "reason": {
       "type": "string"
      },
+     "supersedes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "description": "The claims this one replaced."
+     },
      "rule": {
       "type": "string",
       "pattern": "^[a-z_]+(\\.[a-z_]+)*$",

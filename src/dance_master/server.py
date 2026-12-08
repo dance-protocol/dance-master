@@ -31,7 +31,8 @@ Held items leave the line at once: waiting for the owner blocks no one.
 Repository floors: an accepted file change is opened as a pull request by the
 host with its own GitHub token, right after the decision and outside the floor
 lock; a follower thread then checks each open pull request about every minute
-(see repository.py).
+(see repository.py). `ask` on such a floor reads file paths and `path` from
+GitHub before it takes the lock.
 """
 
 from __future__ import annotations
@@ -47,13 +48,15 @@ import sys
 import threading
 import time
 from collections import OrderedDict, deque
+from contextlib import contextmanager
 from dataclasses import dataclass, field
+from datetime import timedelta
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Collection, Iterator
 
 from cryptography.hazmat.primitives import serialization
 
-from .host import Caller, DanceMaster, Prepared, Refused
+from .host import Caller, DanceMaster, Prepared, Refused, message_items
 from .receipts import Signer
 
 MAX_LINE = 1 << 20
@@ -64,6 +67,7 @@ LOCAL_PEERCRED = 0x001
 THREADS_DEFAULT = 50
 THREADS_MAX = 200
 PRIVATE_SCOPES = frozenset({"private", "finance"})
+CLASSES = ("operator", "bot", "auditor")
 WATCH_MAX_S = 60.0
 MAX_WATCHERS = 32
 MUTATING = {"reply"}
@@ -89,9 +93,10 @@ def token_digest(token: str) -> str:
 
 
 class Registry:
-    """Runtime tokens by digest. Each entry: {runtime, class: operator|bot,
-    person?, frozen?}. `operator` runtimes act for the floor's owner; `bot`
-    is any other runtime."""
+    """Runtime tokens by digest. Each entry: {runtime, class:
+    operator|bot|auditor, person?, frozen?}. `operator` runtimes act for the
+    floor's owner; `bot` is any other runtime; `auditor` only reads, and reads
+    every thread outside the protected scopes."""
 
     def __init__(self, runtimes: dict[str, dict[str, Any]], default_person: str = "owner") -> None:
         self.runtimes = runtimes
@@ -110,7 +115,7 @@ class Registry:
         digest = token_digest(token)
         for known, entry in self.runtimes.items():
             if hmac.compare_digest(known, digest):
-                if entry.get("class") not in ("operator", "bot"):
+                if entry.get("class") not in CLASSES:
                     return None
                 return Caller(entry["runtime"], entry.get("person", self.default_person), entry["class"],
                               bool(entry.get("frozen")))
@@ -118,23 +123,20 @@ class Registry:
 
     def by_runtime(self, runtime: str) -> Caller | None:
         for entry in self.runtimes.values():
-            if entry.get("runtime") == runtime and entry.get("class") in ("operator", "bot"):
+            if entry.get("runtime") == runtime and entry.get("class") in CLASSES:
                 return Caller(entry["runtime"], entry.get("person", self.default_person), entry["class"],
                               bool(entry.get("frozen")))
         return None
 
 
-def thread_is_private(t: dict[str, Any]) -> bool:
-    """True when any claim in any message carries a private scope."""
-    for m in t.get("messages", []):
-        body = m.get("body") or {}
-        for c in body.get("claims", []) or []:
-            if isinstance(c, dict) and c.get("scope") in PRIVATE_SCOPES:
-                return True
-    return False
+def thread_is_private(t: dict[str, Any], scopes: Collection[str] = PRIVATE_SCOPES) -> bool:
+    """True when any claim in any message carries one of `scopes`."""
+    return any(isinstance(c.get("scope"), str) and c["scope"] in scopes
+               for m in t.get("messages", []) for c in message_items(m))
 
 
-def recent_threads(threads: Any, limit: Any = THREADS_DEFAULT) -> dict[str, Any]:
+def recent_threads(threads: Any, limit: Any = THREADS_DEFAULT,
+                   scopes: Collection[str] = PRIVATE_SCOPES) -> dict[str, Any]:
     """Read-only: the most recently active threads, newest first. Ids, states,
     intents and times only; the messages stay behind `status`."""
     if isinstance(limit, bool) or not isinstance(limit, int):
@@ -150,7 +152,7 @@ def recent_threads(threads: Any, limit: Any = THREADS_DEFAULT) -> dict[str, Any]
         "threads": [
             {"id": t["id"], "state": t["state"], "kind": t.get("kind"), "intent": t["intent"],
              "proposer": (t.get("proposer") or {}).get("runtime"), "opened_at": t.get("opened_at"),
-             "updated_at": last, "private": thread_is_private(t)}
+             "updated_at": last, "private": thread_is_private(t, scopes)}
             for last, _, t in rows[:limit]
         ],
     }
@@ -211,7 +213,8 @@ class Turns:
 class Dispatcher:
     """Connections are served on their own threads (a `watch` may wait up to a
     minute). Reads and writes of the floor happen under one lock; proposals
-    are decided one at a time by the applier thread, in fair turns."""
+    are decided one at a time by the applier thread, in fair turns. Evidence,
+    screening and GitHub are asked outside that lock."""
 
     def __init__(
         self,
@@ -233,6 +236,8 @@ class Dispatcher:
         self.health_extra = health_extra
         self.last_tick = 0.0
         self.last_steward = 0.0
+        self.ticking: threading.Thread | None = None
+        self.stewarding: threading.Thread | None = None
         self.lock = threading.Lock()
         self.changed = threading.Condition(self.lock)
         self.watchers = 0
@@ -262,7 +267,8 @@ class Dispatcher:
             body = (t.get("messages") or [{}])[0].get("body") or {}
             proposal = {"kind": t.get("kind"), "intent": t.get("intent"), "claims": body.get("claims", []),
                         "participants": t.get("participants", []), "changes": body.get("changes"),
-                        "read_seq": body.get("read_seq"), "escalate": body.get("escalate", False)}
+                        "read_seq": body.get("read_seq"), "escalate": body.get("escalate", False),
+                        "request_owner": body.get("request_owner", False)}
             try:
                 if caller is None:
                     raise Refused("the proposing runtime is no longer registered")
@@ -314,7 +320,7 @@ class Dispatcher:
                               retry_after_s=5)
         with self.changed:
             self.host._who(caller)  # budget, counted once, under the lock
-        prep = self.host.prepare(caller, proposal, budget=False)  # screening: outside the lock
+        prep = self.host.prepare(caller, proposal, budget=False, reading=self.changed)  # network: outside the lock
         with self.changed:
             thread_id = self.host.open_queued(prep)
             self.changed.notify_all()
@@ -374,8 +380,9 @@ class Dispatcher:
             if isinstance(req, dict) and req.get("method") == "propose":
                 result = self._dispatch_propose(req)
             else:
+                ahead = self._ahead(req)
                 with self.changed:
-                    result = self._dispatch(req)
+                    result = self._dispatch(req, ahead)
                     if isinstance(req, dict) and req.get("method") in MUTATING:
                         self.changed.notify_all()
                 if self.follower is not None and isinstance(result, dict):
@@ -405,7 +412,65 @@ class Dispatcher:
             raise ValueError("params must be an object")
         return self._propose(self._caller(req), params)
 
-    def _dispatch(self, req: Any) -> Any:
+    def _ahead(self, req: Any) -> dict[str, Any]:
+        """The network work of a call, done before `_dispatch` takes the floor
+        lock. The lock is taken here only to see what to ask."""
+        if not isinstance(req, dict) or not isinstance(req.get("params") or {}, dict):
+            return {}  # `_dispatch` says what is wrong
+        method, params = req.get("method"), req.get("params") or {}
+        if method == "ask":
+            self._caller(req)  # an unknown token reads nothing from GitHub
+            return {"files": self._read_files(params)}
+        if method == "reply":
+            caller = self._caller(req)
+            body = dict(params.get("body") or {})
+            self._check_runtimes(body.get("invite"))
+            with self.changed:
+                _, _, text = self.host.check_reply(caller, str(params["thread"]), str(params["kind"]), body)
+            return {"screened": self.host._screen(text) if text else None}
+        if method == "decide":
+            return {"memo": self._decision_evidence(params)}
+        return {}
+
+    def _read_files(self, params: dict[str, Any]) -> dict[str, Any]:
+        """The repository files an `ask` is about (see repository.read_for_ask)."""
+        path = params.get("path")
+        if path is not None and not isinstance(path, str):
+            raise TypeError("path must be a string")
+        if path and not self.host.repository_floor:
+            raise Refused("path reads files on repository floors only; this is a memory floor")
+        if path and self.follower is None:
+            raise Refused("path: this dance master has no GitHub access to read files with")
+        if self.follower is None:
+            return {}
+        from .repository import check_path, read_for_ask
+
+        if path:
+            check_path(path)
+        return read_for_ask(self.follower.gateway, str(params.get("query") or ""), path)
+
+    def _decision_evidence(self, params: dict[str, Any]) -> dict[str, Any]:
+        """The evidence of a held change the owner is approving, checked again.
+        Only a decision whose signature verifies asks any source; `_decide`
+        refuses the others."""
+        from .services import ApprovalRejected
+
+        st, sig = params.get("statement"), params.get("sig")
+        if self.approver is None or not isinstance(st, dict) or not isinstance(sig, str) \
+                or st.get("decision") != "approve":
+            return {}
+        with self.changed:
+            t = self.host.graph.threads.get(str(st.get("request_id", "")))
+            if t is None or t.get("state") != "held":
+                return {}
+            try:
+                self.approver.check(st, sig, t.get("floor") or self.host.schema.floor, t)
+            except ApprovalRejected:
+                return {}
+            needs = self.host.network_needs((t["messages"][0].get("body") or {}).get("claims") or [])
+        return self.host.fetch(needs)
+
+    def _dispatch(self, req: Any, ahead: dict[str, Any]) -> Any:
         if not isinstance(req, dict):
             raise ValueError("request must be an object")
         method = req.get("method")
@@ -422,34 +487,56 @@ class Dispatcher:
                     "runtimes": len(self.registry.runtimes), "queued": queued, **repo,
                     **(self.health_extra() if self.health_extra else {})}
         if method == "decide":
-            return self._decide(params)
+            return self._decide(params, ahead.get("memo", {}))
         caller = self._caller(req)
         if method == "whoami":
             return {"runtime": caller.runtime, "person": caller.person, "class": caller.cls}
         if method == "ask":
-            return self.host.ask(caller, str(params["query"]), bool(params.get("include_notes", False)))
+            notes = params.get("include_notes")
+            if notes is not None and not isinstance(notes, bool):
+                raise TypeError("include_notes must be true or false")
+            history = params.get("history", False)
+            if not isinstance(history, bool):
+                raise TypeError("history must be true or false")
+            # A call for one file needs no query.
+            query = "" if params.get("path") and params.get("query") is None else str(params["query"])
+            # Absent means the host's default, so the default lives in one place.
+            out = self.host.ask(caller, query, history=history,
+                                **({} if notes is None else {"include_notes": notes}))
+            return {**out, **ahead.get("files", {})}
         if method == "reply":
             body = dict(params.get("body") or {})
             self._check_runtimes(body.get("invite"))
-            return self.host.reply(caller, str(params["thread"]), str(params["kind"]), body)
+            return self.host.reply(caller, str(params["thread"]), str(params["kind"]), body, ahead.get("screened"))
         if method == "watch":
             return self._watch(caller, str(params["thread"]), int(params.get("after", -1)),
                                float(params.get("timeout_s", 25)))
         if method == "status":
             t = self.host.status(str(params["thread"]), caller)
+            out = dict(t, receipts=self.host.thread_receipts(t))
             if t.get("state") == "queued":
-                return dict(t, place=self.place(t["id"]))
-            return t
+                out["place"] = self.place(t["id"])
+            return out
+        if method in ("restore_plan", "replaced"):  # the owner's undo and digest
+            if caller.cls != "operator":
+                raise Refused("only operator runtimes see this")
+            if method == "restore_plan":
+                return self.host.restore_plan(str(params["claim"]))
+            hours = max(0.0, min(float(params.get("hours", 24)), 24.0 * 366))
+            return {"replaced": self.host.replaced_since(self.host.clock() - timedelta(hours=hours))}
         if method == "threads":
-            out = recent_threads(self.host.graph.threads.values(), params.get("limit", THREADS_DEFAULT))
-            if caller.cls != "operator":  # bots see that a private thread exists, not what it says
+            # Private: the usual private scopes, and whatever else this floor protects.
+            out = recent_threads(self.host.graph.threads.values(), params.get("limit", THREADS_DEFAULT),
+                                 PRIVATE_SCOPES | self.host.schema.protected_scopes)
+            if caller.cls != "operator":  # others see that a private thread exists, not what it says
                 for row in out["threads"]:
-                    if row.get("private"):
+                    if row.get("private") or (caller.cls == "auditor" and not self.host.may_read_thread(
+                            caller, self.host.graph.threads[row["id"]])):
                         row["intent"] = "(private)"
             return out
         raise Refused(f"unknown method {method!r}")
 
-    def _decide(self, params: dict[str, Any]) -> dict[str, Any]:
+    def _decide(self, params: dict[str, Any], memo: dict[str, Any]) -> dict[str, Any]:
         """The owner's signed decision on a held thread. No runtime token:
         the signature is the authority, checked against the pinned key."""
         from .services import ApprovalRejected
@@ -481,7 +568,8 @@ class Dispatcher:
             out = self.host.apply_approved(t["id"], {"type": "attestation", "person": self.approver.person,
                                                      "approval_id": aid, "thread": t["id"],
                                                      "assertion_sha256": hashlib.sha256(sig.encode()).hexdigest(),
-                                                     "statement": st, "proof": {"type": "ed25519", "sig": sig}})
+                                                     "statement": st, "proof": {"type": "ed25519", "sig": sig}},
+                                          memo)
         finally:
             self.approver.applying = None
         self.changed.notify_all()
@@ -519,24 +607,47 @@ class Dispatcher:
             self.watchers -= 1
 
     def maybe_tick(self, now: float) -> None:
-        with self.changed:
-            self._maybe_tick(now)
-            self.changed.notify_all()
-
-    def _maybe_tick(self, now: float) -> None:
-        if self.mode != "off" and self.steward is not None and now - self.last_steward >= 30.0:
+        """Run what is due. The steward asks its service and the scheduler asks
+        sources, so each runs on a thread of its own: the caller is the socket's
+        accept loop."""
+        if self.mode == "off":
+            return
+        if self.steward is not None and now - self.last_steward >= 30.0 \
+                and not (self.stewarding and self.stewarding.is_alive()):
             self.last_steward = now
-            try:
-                for line in self.steward.step():
-                    print(f"[dance] steward: {line}", flush=True)
-            except Exception as exc:  # never takes the socket down
-                print(f"[dance] steward step failed: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
-        if self.mode != "off" and now - self.last_tick >= TICK_S:
+            self.stewarding = threading.Thread(target=self._steward_step, name="dance-steward", daemon=True)
+            self.stewarding.start()
+        if now - self.last_tick >= TICK_S and not (self.ticking and self.ticking.is_alive()):
             self.last_tick = now
+            self.ticking = threading.Thread(target=self._tick, name="dance-tick", daemon=True)
+            self.ticking.start()
+
+    @contextmanager
+    def _writing(self) -> Iterator[None]:
+        """The floor lock, waking watchers on the way out."""
+        with self.changed:
             try:
-                self.host.tick()
-            except Exception as exc:  # the scheduler never takes the socket down
-                print(f"[dance] tick failed: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
+                yield
+            finally:
+                self.changed.notify_all()
+
+    def _steward_step(self) -> None:
+        try:  # the steward takes the lock itself, and never across a call out
+            for line in self.steward.step(self._writing):
+                print(f"[dance] steward: {line}", flush=True)
+        except Exception as exc:  # never takes the socket down
+            print(f"[dance] steward step failed: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
+
+    def _tick(self) -> None:
+        try:
+            with self.changed:
+                due = self.host.conditions_due()
+            met = self.host.check_conditions(due)  # network: outside the lock
+            with self.changed:
+                self.host.tick(met)
+                self.changed.notify_all()
+        except Exception as exc:  # the scheduler never takes the socket down
+            print(f"[dance] tick failed: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
 
 
 def make_handler(dispatcher: Dispatcher, allowed_uids: set[int] | None) -> type[socketserver.StreamRequestHandler]:

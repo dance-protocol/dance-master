@@ -11,7 +11,7 @@ import json
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Iterable, Iterator
 
 from dance_spec.jcs import loads_strict, sha256_hex
 
@@ -32,6 +32,22 @@ def entry_hash(seq: int, prev: str, body: dict[str, Any]) -> str:
 
 class ChainError(Exception):
     """The log does not verify."""
+
+
+def verify_chain(entries: Iterable[Entry]) -> int:
+    """Recompute every link. Returns the entry count or raises ChainError."""
+    expected_prev = GENESIS
+    count = 0
+    for i, e in enumerate(entries):
+        if e.seq != i:
+            raise ChainError(f"gap at seq {i}")
+        if e.prev != expected_prev:
+            raise ChainError(f"broken link at seq {e.seq}")
+        if entry_hash(e.seq, e.prev, e.body) != e.hash:
+            raise ChainError(f"entry {e.seq} was altered")
+        expected_prev = e.hash
+        count += 1
+    return count
 
 
 class LogStore:
@@ -80,15 +96,18 @@ class LogStore:
 
     def verify(self) -> int:
         """Recompute every link. Returns the entry count or raises ChainError."""
-        expected_prev = GENESIS
-        count = 0
-        for i, e in enumerate(self.entries()):
-            if e.seq != i:
-                raise ChainError(f"gap at seq {i}")
-            if e.prev != expected_prev:
-                raise ChainError(f"broken link at seq {e.seq}")
-            if entry_hash(e.seq, e.prev, e.body) != e.hash:
-                raise ChainError(f"entry {e.seq} was altered")
-            expected_prev = e.hash
-            count += 1
-        return count
+        return verify_chain(self.entries())
+
+    @classmethod
+    def read_only(cls, path: str | Path) -> "LogStore":
+        """Open a log to check it: no table, journal mode or file is created.
+        With no write-ahead file the database is read as it lies, so nothing
+        appears beside it; otherwise a running dance master's latest entries
+        are in that file and are read too."""
+        path = Path(path).resolve()
+        if not path.is_file():
+            raise FileNotFoundError(f"no log at {path}")
+        mode = "mode=ro" if Path(f"{path}-wal").exists() else "mode=ro&immutable=1"
+        store = cls.__new__(cls)
+        store.db = sqlite3.connect(f"{path.as_uri()}?{mode}", uri=True, isolation_level=None, check_same_thread=False)
+        return store

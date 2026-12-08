@@ -1,6 +1,6 @@
 [project]
 name = "dance-master"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Reference dance master for the Dance protocol: agents propose, the dance master decides, the owner approves what it may not."
 readme = "README.md"
 license = "Apache-2.0"
@@ -9,7 +9,7 @@ dependencies = ["cryptography>=42"]
 
 [project.optional-dependencies]
 test = ["pytest>=8", "jsonschema>=4.23"]
-github = ["dance-github @ git+https://github.com/dance-protocol/dance-github"]
+github = ["dance-github @ git+https://github.com/dance-protocol/dance-github@49f574b5555180e4c296415b489a7bcfcb6e89bd"]
 
 [project.urls]
 Specification = "https://github.com/dance-protocol/dance"
@@ -21,6 +21,9 @@ dance-master = "dance_master.cli:main"
 [build-system]
 requires = ["setuptools>=75"]
 build-backend = "setuptools.build_meta"
+
+[tool.setuptools.dynamic]
+version = {attr = "dance_master.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]

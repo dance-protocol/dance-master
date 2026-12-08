@@ -6,8 +6,18 @@
   dance-master serve DIR                  run the dance master on DIR/host.sock
   dance-master mcp DIR --agent NAME       stdio MCP server for one agent
   dance-master owner held|show|approve|decline DIR [THREAD]
+  dance-master owner digest DIR [--hours 24]    claims one agent replaced of another's
+  dance-master owner restore DIR CLAIM          bring a replaced or retired claim back
+  dance-master owner assert DIR --about S --text T [--kind K] [--value V] [--scope S]
+                                                record a fact as asserted, signed with the owner key
+  dance-master owner seed DIR facts.json [--lock]
+                                                add starting facts agents may update (--lock: they may not)
   dance-master token add|rotate|revoke|list DIR [NAME]   manage agent tokens
+      [--class bot|operator|auditor]        auditor: reads, never writes
   dance-master verify DIR                 check the log's hash chain and receipts
+  dance-master export DIR OUT             copy the log and public keys for an auditor
+  dance-master audit DIR [--json]         check the chain, receipts and every approval;
+      [--owner-pub F] [--receipt-pub F]     DIR is a floor or an export, and the keys can be your own
 
 Single-user mode. Every agent here runs as the same OS user as the dance master,
 so an agent with shell access could read the log file or the owner's key. The
@@ -24,6 +34,7 @@ import os
 import re
 import secrets
 import shutil
+import sqlite3
 import sys
 import tempfile
 import threading
@@ -37,13 +48,14 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from dance_spec.jcs import sha256_hex
 
+from .audit import audit_folder, export, report
 from .evidence import Checker, egress_fetch_json
 from .floor import FloorSchema
 from .host import DanceMaster
 from .log import LogStore
 from .mcp import Bridge, read_token, socket_call
-from .receipts import verify as verify_receipt
-from .server import Dispatcher, Registry, Server, load_or_create_signer, token_digest
+from .receipts import Signer, verify as verify_receipt
+from .server import CLASSES, Dispatcher, Registry, Server, load_or_create_signer, token_digest
 from .services import (OwnerKeyApprover, PatternScreener, change_for, fingerprint, parse_screener,
                        sign_statement, statement)
 
@@ -100,7 +112,8 @@ def init(d: Path, agents: list[str], floor: str, passphrase: str | None, owner: 
 
 
 def tokens(d: Path, action: str, name: str | None = None, cls: str = "bot") -> dict[str, Any]:
-    """Issue, rotate, revoke and list runtime tokens. A token is a bearer
+    """Issue, rotate, revoke and list runtime tokens. `cls` is bot, operator or
+    auditor (read-only). A token is a bearer
     secret the dance master issues; it is stored only as its SHA-256, and its
     name is the runtime identity every record carries. The running host reads
     runtimes.json at start, so restart it after a change."""
@@ -111,6 +124,8 @@ def tokens(d: Path, action: str, name: str | None = None, cls: str = "bot") -> d
     if action == "list":
         return {"runtimes": sorted(({"runtime": e["runtime"], "class": e["class"], "frozen": bool(e.get("frozen"))}
                                     for e in reg.values()), key=lambda r: r["runtime"])}
+    if cls not in CLASSES:
+        raise SystemExit(f"a token class is one of {', '.join(CLASSES)}")
     if not name or not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,59}", name):
         raise SystemExit("a runtime name is 1-60 characters: a-z, 0-9, dot, dash, underscore")
     tok_file = d / "tokens" / f"{name}.token"
@@ -162,6 +177,7 @@ def build(d: Path, screener: Any = None, github: Any = None, follow: bool = True
         key = os.environ.get("PARSE_API_KEY")
         screener = parse_screener(key) if key else PatternScreener()
     host = DanceMaster(schema, log, signer, checker, screener, owner=owner)
+    host.owner_keys = lambda _seq: [approver.public]
     registry = Registry.load(d / "runtimes.json", owner)
     gateway = None
     if schema.type == "repository":
@@ -212,7 +228,7 @@ def load_owner_key(path: Path, passphrase: str | None = None) -> Ed25519PrivateK
 
 
 def owner_decide(d: Path, thread_id: str, decision: str, key_path: Path | None = None, yes: bool = False,
-                 passphrase: str | None = None) -> Any:
+                 passphrase: str | None = None, key: Ed25519PrivateKey | None = None) -> Any:
     t = _owner_call(d, "status", thread=thread_id)
     if t.get("state") != "held":
         raise SystemExit(f"{thread_id} is {t.get('state')}, not held")
@@ -223,7 +239,7 @@ def owner_decide(d: Path, thread_id: str, decision: str, key_path: Path | None =
     print(f"change hash {h}")
     if not yes and input(f"{decision} this change? [y/N] ").strip().lower() != "y":
         raise SystemExit("nothing signed")
-    key = load_owner_key(key_path or d / "owner-key.pem", passphrase)
+    key = key or load_owner_key(key_path or d / "owner-key.pem", passphrase)
     from .services import key_rp_id
 
     st = statement(key_rp_id(key.public_key()), thread_id, h, decision)
@@ -234,10 +250,133 @@ def owner_decide(d: Path, thread_id: str, decision: str, key_path: Path | None =
     return r["result"]
 
 
+def owner_restore(d: Path, claim_id: str, key_path: Path | None = None, yes: bool = False,
+                  passphrase: str | None = None) -> Any:
+    """Bring a retired claim back, with its own id. The dance master files the
+    restore as a held change, and the owner signs it like any other."""
+    item = dict(_owner_call(d, "restore_plan", claim=claim_id), op="restore")
+    r = _owner_call(d, "propose", wait_s=25, proposal={
+        "kind": "change", "intent": f"Restore {claim_id}.", "claims": [item], "escalate": True})
+    if r.get("outcome") != "held":
+        raise SystemExit(f"not restored: {r.get('reason') or r.get('outcome')}")
+    return owner_decide(d, r["thread"], "approve", key_path, yes, passphrase)
+
+
+# What a line of a seed file may say about one fact.
+FACT_KEYS = {"about", "kind", "text", "value", "scope", "evidence", "holds_until", "temporary"}
+
+
+def _facts(facts: Any) -> list[dict[str, Any]]:
+    """The claims of a seed. A misspelt key would silently drop a scope or a
+    kind, so unknown keys refuse the whole file."""
+    if not isinstance(facts, list) or not facts:
+        raise SystemExit("facts must be a non-empty JSON list")
+    claims = []
+    for i, f in enumerate(facts):
+        if not isinstance(f, dict) or set(f) - FACT_KEYS or not all(
+                isinstance(f.get(k), str) and f[k].strip() for k in ("about", "text")) or not all(
+                isinstance(f.get(k, ""), str) for k in ("kind", "scope")):
+            raise SystemExit(f"fact {i}: needs about and text, and takes only {', '.join(sorted(FACT_KEYS))}")
+        claims.append({"op": "assert", "kind": "fact", **f})
+    return claims
+
+
+def _owner_file(d: Path, intent: str, claims: list[dict[str, Any]], request_owner: bool) -> dict[str, Any]:
+    """Propose as the owner's runtime and wait for the decision."""
+    proposal = {"kind": "change", "intent": intent, "claims": claims}
+    if request_owner:
+        proposal["request_owner"] = True
+    r = _owner_call(d, "propose", wait_s=25, proposal=proposal)
+    while r.get("outcome") == "queued":
+        time.sleep(0.2)
+        t = _owner_call(d, "status", thread=r["thread"])
+        if t["state"] != "queued":
+            r = {"thread": t["id"], "outcome": t["state"], "reason": t.get("reason")}
+    return r
+
+
+def _withdraw_if_held(d: Path, thread_id: str) -> None:
+    """Leave nothing waiting when a one-step command does not finish."""
+    if _owner_call(d, "status", thread=thread_id)["state"] == "held":
+        _owner_call(d, "reply", thread=thread_id, kind="withdraw", body={})
+
+
+def _file_and_sign(d: Path, intent: str, claims: list[dict[str, Any]], key: Ed25519PrivateKey,
+                   yes: bool) -> str:
+    r = _owner_file(d, intent, claims, request_owner=True)
+    if r.get("outcome") != "held":
+        raise SystemExit(f"not recorded: {r.get('reason') or r.get('outcome')}")
+    try:
+        out = owner_decide(d, r["thread"], "approve", yes=yes, key=key)
+        if not out.get("applied"):
+            raise SystemExit(f"not recorded: {out.get('why')}")
+    finally:
+        _withdraw_if_held(d, r["thread"])
+    return r["thread"]
+
+
+def owner_assert(d: Path, fact: dict[str, Any], key_path: Path | None = None, yes: bool = False,
+                 passphrase: str | None = None) -> dict[str, Any]:
+    """Record one fact as `asserted`: propose it and sign the approval."""
+    claims = _facts([fact])
+    key = load_owner_key(key_path or d / "owner-key.pem", passphrase)  # a wrong passphrase files nothing
+    thread = _file_and_sign(d, f"The owner asserts {claims[0]['about']}.", claims, key, yes)
+    return {"thread": thread, "asserted": 1}
+
+
+def owner_seed(d: Path, facts: Any, lock: bool = False, key_path: Path | None = None, yes: bool = False,
+               passphrase: str | None = None) -> dict[str, Any]:
+    """Add a floor's starting facts. They land unverified, so agents can update
+    them as they would each other's (the owner's runtime joins the thread that
+    replaces one, and `owner digest` lists it). `lock` signs them instead, so
+    that replacing one waits for the owner. Facts of a protected kind or scope
+    need the owner's signature either way."""
+    claims = _facts(facts)
+    schema = FloorSchema.load(d / "floor.json")
+    if schema.type == "repository":
+        raise SystemExit("a repository floor holds files, not facts")
+    signed = [c for c in claims
+              if lock or c["kind"] in schema.protected_kinds or c.get("scope", "") in schema.protected_scopes]
+    plain = [c for c in claims if c not in signed]
+    out: dict[str, Any] = {"asserted": len(signed), "unverified": len(plain), "threads": []}
+    if signed:
+        key = load_owner_key(key_path or d / "owner-key.pem", passphrase)
+        out["threads"].append(_file_and_sign(d, f"The owner seeds {len(signed)} locked fact(s).", signed, key, yes))
+    if plain:
+        r = _owner_file(d, f"The owner seeds {len(plain)} fact(s).", plain, request_owner=False)
+        if r.get("outcome") != "accepted":
+            if r.get("outcome") == "held":
+                _withdraw_if_held(d, r["thread"])
+            done = f" ({len(signed)} signed fact(s) were already recorded)" if signed else ""
+            raise SystemExit(f"{len(plain)} fact(s) not seeded{done}: {r.get('reason') or r.get('outcome')}")
+        out["threads"].append(r["thread"])
+    return out
+
+
+def owner_digest(d: Path, hours: float = 24) -> str:
+    rows = _owner_call(d, "replaced", hours=hours)["replaced"]
+    lines = []
+    for r in rows:  # agents wrote these words: quote them, so none can pose as a line of this report
+        lines.append(f"{r['at']}  {json.dumps(r['about'])}: {r['new']['runtime']} replaced "
+                     f"{r['old']['runtime']}'s {r['old']['id']} (thread {r['thread']})")
+        lines.append(f"    was {json.dumps(r['old']['text'])}")
+        lines.append(f"    now {json.dumps(r['new']['text'])}")
+    lines.append(f"{len(rows)} replaced in the last {hours:g} hours")
+    if rows:
+        lines.append(f"undo one with: dance-master owner restore {d} CLAIM")
+    return "\n".join(lines)
+
+
 def verify_floor(d: Path) -> dict[str, Any]:
-    log = LogStore(d / "data" / "floor.db")
+    """Check the chain and the receipt signatures. It only reads: a missing log
+    or key is an error, never something to make."""
+    key_path = d / "data" / "receipt-signing.pem"
+    try:
+        log = LogStore.read_only(d / "data" / "floor.db")
+        signer = Signer.load(key_path)
+    except FileNotFoundError as exc:
+        raise SystemExit(f"cannot verify {d}: {exc}") from None
     n = log.verify()
-    signer = load_or_create_signer(d / "data" / "receipt-signing.pem")
     good = bad = 0
     for e in log.entries():
         if e.body.get("kind") == "receipt":
@@ -355,18 +494,39 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("dir", type=Path)
     s.add_argument("--agent", required=True)
     s = sub.add_parser("owner", help="the owner's decisions")
-    s.add_argument("action", choices=["held", "show", "approve", "decline"])
+    s.add_argument("action", choices=["held", "show", "approve", "decline", "digest", "restore", "assert", "seed"])
     s.add_argument("dir", type=Path)
-    s.add_argument("thread", nargs="?")
+    s.add_argument("thread", nargs="?", help="a thread id; for restore, a claim id; for seed, a JSON file")
+    s.add_argument("--about", help="assert: the subject, e.g. ops/deploy-day")
+    s.add_argument("--kind", default="fact", help="assert: fact (default), decision, rule, config, ...")
+    s.add_argument("--text", help="assert: the statement")
+    s.add_argument("--value", help="assert: the bare value, for subjects that hold one")
+    s.add_argument("--scope", help="assert: e.g. private")
+    s.add_argument("--lock", action="store_true", help="seed: sign the facts, so only you can replace them")
+    s.add_argument("--hours", type=float, default=24, help="digest: how far back to look")
     s.add_argument("--key", type=Path, help="owner key file (default DIR/owner-key.pem)")
     s.add_argument("--yes", action="store_true")
     s = sub.add_parser("token", help="issue, rotate, revoke or list runtime tokens")
     s.add_argument("action", choices=["add", "rotate", "revoke", "list"])
     s.add_argument("dir", type=Path)
     s.add_argument("name", nargs="?")
-    s.add_argument("--operator", action="store_true", help="add: a runtime that acts for the owner")
+    g = s.add_mutually_exclusive_group()
+    g.add_argument("--class", dest="cls", choices=CLASSES, help="add: bot (default), operator, or auditor "
+                   "(reads every thread outside protected scopes, writes nothing)")
+    g.add_argument("--operator", dest="cls", action="store_const", const="operator",
+                   help="add: the same as --class operator")
     s = sub.add_parser("verify", help="check the log's hash chain and receipt signatures")
     s.add_argument("dir", type=Path)
+    s = sub.add_parser("export", help="copy the log and public keys for an auditor")
+    s.add_argument("dir", type=Path)
+    s.add_argument("out", type=Path)
+    s = sub.add_parser("audit", help="check the chain, the receipt signatures and every approval; reads only")
+    s.add_argument("dir", type=Path, help="a floor folder, a copy of its data folder, or an export")
+    s.add_argument("--owner-pub", action="append", type=Path, default=[],
+                   help="the owner's public key (PEM) or pinned passkeys (JSON); repeat")
+    s.add_argument("--receipt-pub", action="append", type=Path, default=[],
+                   help="the dance master's receipt public key (PEM); repeat")
+    s.add_argument("--json", action="store_true")
     a = p.parse_args(argv)
 
     if a.cmd == "demo":
@@ -409,6 +569,29 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{t['id']}  {t['proposer']}: {t['intent']}")
             print(f"{len(rows)} held")
             return 0
+        if a.action == "digest":
+            print(owner_digest(d, a.hours))
+            return 0
+        if a.action == "restore":
+            if not a.thread:
+                raise SystemExit("name the claim")
+            print(json.dumps(owner_restore(d, a.thread, a.key, a.yes), indent=1))
+            return 0
+        if a.action == "assert":
+            if not a.about or not a.text or a.thread:
+                raise SystemExit("owner assert DIR --about SUBJECT --text TEXT")
+            fact = {k: getattr(a, k) for k in ("about", "kind", "text", "value", "scope") if getattr(a, k) is not None}
+            print(json.dumps(owner_assert(d, fact, a.key, a.yes), indent=1))
+            return 0
+        if a.action == "seed":
+            if not a.thread:
+                raise SystemExit("name the facts file")
+            try:
+                facts = json.loads(Path(a.thread).read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                raise SystemExit(f"{a.thread}: {exc}") from None
+            print(json.dumps(owner_seed(d, facts, a.lock, a.key, a.yes), indent=1))
+            return 0
         if not a.thread:
             raise SystemExit("name the thread")
         if a.action == "show":
@@ -417,12 +600,23 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(owner_decide(d, a.thread, a.action, a.key, a.yes), indent=1))
         return 0
     if a.cmd == "token":
-        print(json.dumps(tokens(a.dir.resolve(), a.action, a.name, "operator" if a.operator else "bot"), indent=1))
+        print(json.dumps(tokens(a.dir.resolve(), a.action, a.name, a.cls or "bot"), indent=1))
         return 0
     if a.cmd == "verify":
         out = verify_floor(a.dir.resolve())
         print(json.dumps(out, indent=1))
         return 1 if out["receipts_bad"] else 0
+    if a.cmd in ("export", "audit"):
+        d = a.dir.resolve()
+        try:
+            if a.cmd == "export":
+                print(json.dumps(export(d, a.out.resolve()), indent=1))
+                return 0
+            out = audit_folder(d, a.owner_pub, a.receipt_pub)
+        except (OSError, ValueError, KeyError, TypeError, sqlite3.Error) as exc:
+            raise SystemExit(f"cannot {a.cmd} {d}: {exc}") from None
+        print(json.dumps(out, indent=1) if a.json else report(d, out))
+        return 0 if out["ok"] else 1
     return 2
 
 

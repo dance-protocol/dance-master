@@ -80,7 +80,7 @@ def test_all_rule_codes_in_the_host_are_listed():
     src = (ROOT / "src/dance_master/host.py").read_text() + (ROOT / "src/dance_master/server.py").read_text()
     import re
 
-    used = set(re.findall(r'"((?:protected|screening|retire|claim|evidence|floor|change|owner|held)\.[a-z_.]+|stale)"', src))
+    used = set(re.findall(r'"((?:protected|screening|retire|replace|restore|claim|evidence|floor|change|owner|held)\.[a-z_.]+|stale)"', src))
     used |= {"owner.declined", "owner.expired", "held.expired"}
     assert used <= CODES | ERRORS, used - CODES - ERRORS
 

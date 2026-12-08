@@ -85,6 +85,11 @@
    "minimum": 1,
    "default": 200
   },
+  "notes_default": {
+   "type": "boolean",
+   "default": false,
+   "description": "Whether ask returns notes (unverified claims) when the caller does not say. Notes come in their own list, with who proposed each."
+  },
   "properties": {
    "type": "object",
    "description": "Subjects (exact or glob) and the sources the judge may check for each. Evidence from any other source does not count.",

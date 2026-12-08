@@ -47,15 +47,21 @@ def git_clone_is_ancestor(clones: dict[str, Path]) -> IsAncestor:
         if clone is None or not clone.is_dir():
             raise LookupError(f"no local clone of {repo}")  # the checker then asks the evidence service
         if not COMMIT_RE.match(commit) or not COMMIT_RE.match(live_commit):
-            return False
+            raise ValueError("not a commit id")
         subprocess.run(["git", "-C", str(clone), "fetch", "--quiet", "origin"], check=False, timeout=60)
         r = subprocess.run(
             ["git", "-C", str(clone), "merge-base", "--is-ancestor", commit, live_commit],
             check=False, timeout=30, capture_output=True,
         )
+        if r.returncode not in (0, 1):  # git could not answer (e.g. the commit is not fetched): not a "no"
+            raise LookupError(f"git could not compare {commit} with {live_commit}")
         return r.returncode == 0
 
     return check
+
+
+def no_clone(repo: str, _commit: str, _live: str) -> bool:
+    raise LookupError(f"no local clone of {repo}")
 
 
 def deny_attestation(_ev: dict[str, Any], _claim_hash: str) -> bool:
@@ -69,11 +75,32 @@ def no_parse_check(_ev: dict[str, Any]) -> tuple[bool, str]:
 @dataclass
 class Checker:
     fetch_json: FetchJSON = egress_fetch_json
-    is_ancestor: IsAncestor = lambda *_: False
+    is_ancestor: IsAncestor = no_clone
     verify_attestation: VerifyAttestation = deny_attestation
     # An evidence service (for example Parse's POST /v1/evidence/check): url quotes and public-repo git
     # checks. Returns (ok, reason). Any failure is a failed check.
     parse_check: Callable[[dict[str, Any]], tuple[bool, str]] = no_parse_check
+
+    def recheck(self, ev: dict[str, Any]) -> str:
+        """Check evidence a claim already rests on: `holds`, `refuted` (the
+        source answered, and answered otherwise) or `unknown`. A timeout, a rate
+        limit or a redirect is `unknown`: anyone can provoke those, so they never
+        take a verified claim's support away. The evidence service does not say
+        why it failed, so url and git evidence is never `refuted`."""
+        etype = ev.get("type")
+        try:
+            if etype == "probe":
+                return "holds" if str(read_path(self.fetch_json(ev["get"]), ev["path"])) == str(ev["equals"]) \
+                    else "refuted"
+            if etype == "deployed_includes":
+                live = str(read_path(self.fetch_json(ev["live"]), ev.get("path", "deployment.commit")))
+                try:
+                    return "holds" if self.is_ancestor(ev["repo"], ev["commit"], live) else "refuted"
+                except Exception:  # no local answer: only a pass from the evidence service counts
+                    pass
+        except Exception:
+            return "unknown"
+        return "holds" if self.check(ev, "")[0] else "unknown"
 
     def check(self, ev: dict[str, Any], claim_hash: str) -> tuple[bool, str]:
         etype = ev.get("type")
