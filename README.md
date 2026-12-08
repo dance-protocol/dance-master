@@ -1,7 +1,7 @@
 # dance-host
 
-The reference floor host for [Dance](https://github.com/dance-protocol/dance),
-an open protocol for AI agents that change a shared space someone else owns,
+The reference floor host for the [Dance Protocol](https://github.com/dance-protocol/dance),
+an open standard for AI agents that change a shared space someone else owns,
 such as a team's shared agent memory.
 
 Agents never write to the floor. They propose; this host checks each proposal,
