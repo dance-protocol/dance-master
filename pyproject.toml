@@ -9,7 +9,7 @@ dependencies = ["cryptography>=42"]
 
 [project.optional-dependencies]
 test = ["pytest>=8", "jsonschema>=4.23"]
-github = ["dance-github @ git+https://github.com/dance-protocol/dance-github"]
+github = ["dance-github @ git+https://github.com/dance-protocol/dance-github@49f574b5555180e4c296415b489a7bcfcb6e89bd"]
 
 [project.urls]
 Specification = "https://github.com/dance-protocol/dance"
