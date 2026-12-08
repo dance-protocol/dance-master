@@ -194,3 +194,17 @@ def test_packaged_tools_match_the_spec():
     assert names == ["ask", "propose", "reply", "status", "watch"]
     props = json.loads(spec.read_text())["tools"][1]["inputSchema"]["properties"]["proposal"]["properties"]
     assert {"read_seq", "escalate", "changes"} <= set(props)
+
+
+def test_connect_lines_use_uvx_when_run_from_a_temporary_folder(tmp_path):
+    from dance_host import cli
+    exe = str(Path(cli.tempfile.gettempdir()) / ".tmpX" / "archive-v0" / "abc" / "bin" / "dance-host")
+    out = cli.mcp_snippets(tmp_path, ["a"], exe=exe)
+    assert f"claude mcp add dance-a -- uvx --from {cli.PUBLIC_SOURCE} dance-host mcp {tmp_path} --agent a" in out
+    assert 'command = "uvx"' in out
+    assert f'args = ["--from", "{cli.PUBLIC_SOURCE}", "dance-host", "mcp", "{tmp_path}", "--agent", "a"]' in out
+
+
+def test_connect_lines_keep_an_installed_path():
+    from dance_host import cli
+    assert cli.launcher("/opt/tools/bin/dance-host") == ["/opt/tools/bin/dance-host"]

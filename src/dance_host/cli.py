@@ -248,13 +248,27 @@ def verify_floor(d: Path) -> dict[str, Any]:
     return {"entries": n, "head": log.head()[1], "receipts_ok": good, "receipts_bad": bad}
 
 
-def mcp_snippets(d: Path, agents: list[str]) -> str:
-    exe = shutil.which("dance-host") or "dance-host"
+PUBLIC_SOURCE = "git+https://github.com/dance-protocol/floor-host"
+
+
+def launcher(exe: str | None = None) -> list[str]:
+    """The command that starts dance-host later. uvx runs it from a cache or
+    temporary folder that can vanish, so then the line goes through uvx."""
+    exe = exe if exe is not None else (shutil.which("dance-host") or "dance-host")
+    path = Path(exe).resolve()
+    if "archive-v0" in path.parts or path.is_relative_to(Path(tempfile.gettempdir()).resolve()):
+        return ["uvx", "--from", PUBLIC_SOURCE, "dance-host"]
+    return [exe]
+
+
+def mcp_snippets(d: Path, agents: list[str], exe: str | None = None) -> str:
+    cmd = launcher(exe)
     lines = ["Connect an agent (one token each; the token is the agent's identity):"]
     for a in agents:
-        lines.append(f"  claude mcp add dance-{a} -- {exe} mcp {d} --agent {a}")
+        lines.append(f"  claude mcp add dance-{a} -- {' '.join(cmd)} mcp {d} --agent {a}")
+    args = ", ".join(json.dumps(x) for x in [*cmd[1:], "mcp", str(d), "--agent", agents[0]])
     lines.append("  Codex (~/.codex/config.toml):")
-    lines.append(f'    [mcp_servers.dance]\n    command = "{exe}"\n    args = ["mcp", "{d}", "--agent", "{agents[0]}"]')
+    lines.append(f'    [mcp_servers.dance]\n    command = {json.dumps(cmd[0])}\n    args = [{args}]')
     return "\n".join(lines)
 
 
@@ -305,8 +319,12 @@ def demo(d: Path | None, keep: bool) -> int:
     out = owner_decide(d, held["thread"], "approve", yes=True)
     step("the owner signs the exact change hash with the owner key: applied", out)
     step("anyone can check the log and the receipts", verify_floor(d))
-    print("\n" + mcp_snippets(d, ["agent-a", "agent-b"]))
+    if not keep:
+        cmd = " ".join(launcher())
+        print(f"\nThis demo floor stops when the demo ends. Run `{cmd} demo --keep` to leave it"
+              f" serving and connect agents to it, or `{cmd} init` for a floor of your own.")
     if keep:
+        print("\n" + mcp_snippets(d, ["agent-a", "agent-b"]))
         print(f"\nServing {sock}; Ctrl-C to stop.")
         try:
             while True:
