@@ -1,0 +1,158 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://letsdance.dev/schemas/v1/claim.schema.json",
+ "title": "A claim in a floor's graph",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "type",
+  "id",
+  "floor",
+  "about",
+  "op",
+  "kind",
+  "text",
+  "evidence",
+  "status",
+  "proposed_by",
+  "recorded_at"
+ ],
+ "properties": {
+  "type": {
+   "const": "claim/v1"
+  },
+  "id": {
+   "type": "string"
+  },
+  "floor": {
+   "type": "string"
+  },
+  "about": {
+   "type": "string"
+  },
+  "op": {
+   "enum": [
+    "assert",
+    "retire"
+   ]
+  },
+  "kind": {
+   "enum": [
+    "fact",
+    "decision",
+    "procedure",
+    "view",
+    "opinion",
+    "note",
+    "rule",
+    "config"
+   ]
+  },
+  "text": {
+   "type": "string",
+   "maxLength": 2000
+  },
+  "value": {
+   "type": [
+    "string",
+    "number",
+    "boolean",
+    "null"
+   ]
+  },
+  "evidence": {
+   "type": "array",
+   "items": {
+    "$ref": "evidence.schema.json"
+   }
+  },
+  "status": {
+   "enum": [
+    "verified",
+    "supported",
+    "asserted",
+    "unverified",
+    "retired"
+   ]
+  },
+  "checked_by": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "proposed_by": {
+   "type": "object",
+   "required": [
+    "runtime",
+    "person"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "runtime": {
+     "type": "string",
+     "minLength": 1
+    },
+    "person": {
+     "type": "string",
+     "minLength": 1
+    },
+    "claimed_who": {
+     "type": "string"
+    }
+   },
+   "description": "Set by the host from the calling runtime's token: runtime is the token's name and person is the person the owner registered for it. Never taken from the request; a name the caller types is kept only as claimed_who."
+  },
+  "valid_from": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "valid_to": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "recorded_at": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "holds_until": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "repo",
+    "live",
+    "commit"
+   ],
+   "properties": {
+    "type": {
+     "const": "deployed_includes"
+    },
+    "repo": {
+     "type": "string"
+    },
+    "live": {
+     "type": "string",
+     "pattern": "^https://"
+    },
+    "path": {
+     "type": "string"
+    },
+    "commit": {
+     "type": "string"
+    }
+   }
+  },
+  "expires_at": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "supersedes": {
+   "type": "string"
+  },
+  "scope": {
+   "type": "string",
+   "description": "memory scope, e.g. shared, ops, private, finance"
+  }
+ }
+}

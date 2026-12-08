@@ -1,0 +1,46 @@
+{
+ "brief": {
+  "chars": 41,
+  "screened": "allow",
+  "sha256": "5b5dd61ea2d2ea71a1566d3e5c349e4dd335b282dcd0e83799c3eefd5606af3d"
+ },
+ "env": {
+  "devcontainer": null,
+  "lockfiles": {
+   "package-lock.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+  },
+  "secret_names": [
+   "API_TOKEN"
+  ]
+ },
+ "expires_at": "2026-12-15T12:00:00Z",
+ "from": {
+  "person": "alice",
+  "runtime": "claude-code",
+  "session": "example-session"
+ },
+ "id": "00000000-0000-4000-8000-000000000001",
+ "issued_at": "2026-12-08T12:00:00Z",
+ "kind": "dance.handoff",
+ "person_approval": null,
+ "repo": {
+  "base": null,
+  "branch": "feat/fix-parser",
+  "head": "c0a635fec0d7ba61597be3248432cf9fda74bd97",
+  "head_tree": "d0e942f4c2c7be3220bcc754260a15813197da8f",
+  "remote": "https://github.com/example/app.git"
+ },
+ "scope": {
+  "dropped_lines": 0,
+  "share": "brief"
+ },
+ "sig": {
+  "alg": "Ed25519",
+  "key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+  "value": "sXkxbgD36PUV8KN4C_uruXRrko_0QuEJ8fREZ_EmtHPVK9IWIRm986waNoO6meFV87eY4-WhHeZIYYr6hz_pAw"
+ },
+ "to": {
+  "person": "bob"
+ },
+ "v": 1
+}

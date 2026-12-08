@@ -1,0 +1,170 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://letsdance.dev/schemas/v1/receipt.schema.json",
+ "title": "Signed record of a decision, chained in the floor log",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "type",
+  "floor",
+  "log_seq",
+  "prev_hash",
+  "thread",
+  "outcome",
+  "claims",
+  "decided_at",
+  "kid"
+ ],
+ "properties": {
+  "type": {
+   "const": "receipt/v1"
+  },
+  "floor": {
+   "type": "string"
+  },
+  "log_seq": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "prev_hash": {
+   "anyOf": [
+    {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    {
+     "const": "GENESIS"
+    }
+   ]
+  },
+  "thread": {
+   "type": "string"
+  },
+  "outcome": {
+   "enum": [
+    "accepted",
+    "accepted_modified",
+    "declined",
+    "withdrawn",
+    "expired",
+    "held"
+   ]
+  },
+  "claims": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "status"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "verified",
+       "supported",
+       "asserted",
+       "unverified",
+       "retired"
+      ]
+     },
+     "reason": {
+      "type": "string"
+     },
+     "rule": {
+      "type": "string",
+      "pattern": "^[a-z_]+(\\.[a-z_]+)*$",
+      "description": "The judge's rule code (JUDGE.md), the same on every conforming host."
+     }
+    }
+   }
+  },
+  "screening": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "disposition": {
+     "enum": [
+      "allow",
+      "report",
+      "review",
+      "block"
+     ]
+    },
+    "trace_id": {
+     "type": "string"
+    },
+    "engine": {
+     "type": "string",
+     "description": "Which screener ran (name and version), so the decision can be explained later. Screening may only decline or hold; it never accepts."
+    }
+   }
+  },
+  "applied_rev": {
+   "type": "string"
+  },
+  "decided_at": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "kid": {
+   "type": "string"
+  },
+  "approval": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "person",
+    "assertion_sha256"
+   ],
+   "description": "Present when the owner's approval released a held change: who approved, and the hash of the proof (a passkey assertion or a key signature) kept in the floor's log.",
+   "properties": {
+    "person": {
+     "type": "string"
+    },
+    "approval_id": {
+     "type": "string"
+    },
+    "credential_id": {
+     "type": "string"
+    },
+    "challenge_sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "assertion_sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "statement": {
+     "$ref": "https://letsdance.dev/schemas/v1/approval.schema.json",
+     "description": "The signed approval statement, so anyone with the owner's public key can check the approval without trusting the host."
+    },
+    "proof": {
+     "type": "object",
+     "description": "The proof over the statement: {type: ed25519, sig} (base64url signature over the statement's RFC 8785 form) or {type: webauthn, credential_id, authenticator_data, client_data_json, signature}.",
+     "required": [
+      "type"
+     ],
+     "properties": {
+      "type": {
+       "enum": [
+        "ed25519",
+        "webauthn"
+       ]
+      }
+     }
+    }
+   }
+  },
+  "rule": {
+   "type": "string",
+   "pattern": "^[a-z_]+(\\.[a-z_]+)*$",
+   "description": "The judge's rule code (JUDGE.md), the same on every conforming host."
+  }
+ }
+}

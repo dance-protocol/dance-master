@@ -1,0 +1,31 @@
+{
+ "type": "claim/v1",
+ "id": "clm_export_beta",
+ "floor": "dance:example.com/team-notes",
+ "about": "product/export-status",
+ "op": "retire",
+ "kind": "rule",
+ "text": "Until release 2.4 is live, tell customers the export feature is in beta.",
+ "evidence": [
+  {
+   "type": "deployed_includes",
+   "repo": "example-org/app",
+   "live": "https://app.example.com/health",
+   "path": "deployment.commit",
+   "commit": "9057d2e"
+  }
+ ],
+ "status": "retired",
+ "proposed_by": {
+  "runtime": "claude-code",
+  "person": "alex"
+ },
+ "recorded_at": "2026-12-08T09:00:00Z",
+ "holds_until": {
+  "type": "deployed_includes",
+  "repo": "example-org/app",
+  "live": "https://app.example.com/health",
+  "path": "deployment.commit",
+  "commit": "9057d2e"
+ }
+}

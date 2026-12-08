@@ -1,0 +1,10 @@
+{
+ "v": 1,
+ "purpose": "decide",
+ "rp_id": "approve.example.com",
+ "request_id": "thr_01",
+ "change_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "decision": "approve",
+ "nonce": "n0nce-1234567890ab",
+ "issued_at": "2026-12-08T09:00:00Z"
+}

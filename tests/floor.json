@@ -1,0 +1,17 @@
+{
+ "floor": "dance:example.com/team-memory",
+ "protected": {"kinds": ["rule", "config"], "scopes": ["private", "finance"]},
+ "limits": {"rule": 300, "default": 2000},
+ "conditional_expiry_days": 14,
+ "held_expiry_hours": 72,
+ "budget_per_runtime_per_day": 200,
+ "properties": {
+  "app/production-commit": {
+   "single": true,
+   "evidence": [{"type": "probe", "get": "https://app.example.com/health", "path": "deployment.commit"}]
+  },
+  "app/release-shipped": {
+   "evidence": [{"type": "deployed_includes", "repo": "example-org/app", "live": "https://app.example.com/health", "path": "deployment.commit"}]
+  }
+ }
+}

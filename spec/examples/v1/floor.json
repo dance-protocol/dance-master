@@ -1,0 +1,15 @@
+{
+ "floor": "dance:example.com/team-memory",
+ "$comment": "Example floor: a team's shared agent memory. Rules and config, and anything in a private or finance scope, wait for the owner. Add properties to name the sources the judge may check for a subject.",
+ "protected": {"kinds": ["rule", "config"], "scopes": ["private", "finance"]},
+ "limits": {"rule": 300, "default": 2000},
+ "conditional_expiry_days": 14,
+ "held_expiry_hours": 72,
+ "budget_per_runtime_per_day": 500,
+ "properties": {
+  "service/live-commit": {
+   "single": true,
+   "evidence": [{"type": "probe", "get": "https://example.com/health", "path": "deployment.commit"}]
+  }
+ }
+}

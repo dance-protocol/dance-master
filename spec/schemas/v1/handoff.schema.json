@@ -1,0 +1,225 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://letsdance.dev/schemas/v1/handoff.schema.json",
+ "title": "Extension (outside the v1 core): Coding handoff block (travels with the brief in a PR body or file)",
+ "description": "Claims (kind dance.handoff.claim) are defined in a later version. Signed with Ed25519 over the RFC 8785 form of the block without sig. brief.sha256 covers the brief text before the block, with LF line ends and one trailing newline. person_approval is null until passkey approval of handoffs (PRD CH-8) exists; until then the signature shows which desk sent the block, not that the person approved it.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "v",
+  "kind",
+  "id",
+  "from",
+  "to",
+  "repo",
+  "brief",
+  "env",
+  "scope",
+  "person_approval",
+  "issued_at",
+  "expires_at",
+  "sig"
+ ],
+ "$defs": {
+  "sha256": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "b64u": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9_-]+$"
+  },
+  "time": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+  }
+ },
+ "properties": {
+  "v": {
+   "const": 1
+  },
+  "kind": {
+   "const": "dance.handoff"
+  },
+  "id": {
+   "type": "string",
+   "format": "uuid"
+  },
+  "from": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "person",
+    "runtime",
+    "session"
+   ],
+   "properties": {
+    "person": {
+     "type": "string",
+     "minLength": 1
+    },
+    "runtime": {
+     "type": "string"
+    },
+    "session": {
+     "type": "string"
+    }
+   }
+  },
+  "to": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "person"
+   ],
+   "properties": {
+    "person": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "repo": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "remote",
+    "branch",
+    "head",
+    "head_tree",
+    "base"
+   ],
+   "properties": {
+    "remote": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "not": {
+      "pattern": "://[^/]*@"
+     }
+    },
+    "branch": {
+     "type": "string"
+    },
+    "head": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{40,64}$"
+    },
+    "head_tree": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{40,64}$"
+    },
+    "base": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "brief": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "sha256",
+    "chars",
+    "screened"
+   ],
+   "properties": {
+    "sha256": {
+     "$ref": "#/$defs/sha256"
+    },
+    "chars": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "screened": {
+     "type": "string"
+    }
+   }
+  },
+  "env": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "lockfiles",
+    "devcontainer",
+    "secret_names"
+   ],
+   "properties": {
+    "lockfiles": {
+     "type": "object",
+     "additionalProperties": {
+      "$ref": "#/$defs/sha256"
+     }
+    },
+    "devcontainer": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/sha256"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "secret_names": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$"
+     }
+    }
+   }
+  },
+  "scope": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "share",
+    "dropped_lines"
+   ],
+   "properties": {
+    "share": {
+     "const": "brief"
+    },
+    "dropped_lines": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "person_approval": {
+   "type": "null"
+  },
+  "issued_at": {
+   "$ref": "#/$defs/time"
+  },
+  "expires_at": {
+   "$ref": "#/$defs/time"
+  },
+  "sig": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "alg",
+    "key",
+    "value"
+   ],
+   "properties": {
+    "alg": {
+     "const": "Ed25519"
+    },
+    "key": {
+     "$ref": "#/$defs/b64u"
+    },
+    "value": {
+     "$ref": "#/$defs/b64u"
+    }
+   }
+  }
+ }
+}

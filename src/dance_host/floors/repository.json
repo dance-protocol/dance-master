@@ -1,0 +1,11 @@
+{
+ "floor": "dance:local/repository",
+ "type": "repository",
+ "$comment": "Example repository floor. Agents propose file changes; the floor host, holding the only write credential, opens the pull request on branch dance/<thread id>, and the repository's checks and reviewers decide the merge. Changes to protected paths wait for the owner first: .github/** (workflows run with the repository's secrets), **/CODEOWNERS (who must review), .gitmodules (a submodule can point anywhere), and lock files (supply chain, unreadable in review).",
+ "repository": {"repo": "owner/name", "base": "main", "provider": "github"},
+ "protected": {
+  "paths": [".github/**", "**/CODEOWNERS", ".gitmodules", "**/*.lock", "**/package-lock.json", "**/pnpm-lock.yaml"]
+ },
+ "held_expiry_hours": 72,
+ "budget_per_runtime_per_day": 200
+}

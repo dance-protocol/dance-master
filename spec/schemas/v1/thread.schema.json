@@ -1,0 +1,240 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://letsdance.dev/schemas/v1/thread.schema.json",
+ "title": "A proposal thread on a floor",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "type",
+  "id",
+  "floor",
+  "kind",
+  "state",
+  "intent",
+  "proposer",
+  "messages",
+  "opened_at"
+ ],
+ "properties": {
+  "type": {
+   "const": "thread/v1"
+  },
+  "id": {
+   "type": "string"
+  },
+  "floor": {
+   "type": "string"
+  },
+  "kind": {
+   "enum": [
+    "change",
+    "flag",
+    "task"
+   ]
+  },
+  "state": {
+   "enum": [
+    "queued",
+    "open",
+    "needs_info",
+    "held",
+    "accepted",
+    "accepted_modified",
+    "declined",
+    "withdrawn",
+    "expired",
+    "working",
+    "done",
+    "failed",
+    "returned"
+   ]
+  },
+  "intent": {
+   "type": "string",
+   "minLength": 1
+  },
+  "proposer": {
+   "type": "object",
+   "required": [
+    "runtime",
+    "person"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "runtime": {
+     "type": "string",
+     "minLength": 1
+    },
+    "person": {
+     "type": "string",
+     "minLength": 1
+    },
+    "claimed_who": {
+     "type": "string"
+    }
+   }
+  },
+  "messages": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "seq",
+     "kind",
+     "from",
+     "at",
+     "body"
+    ],
+    "properties": {
+     "seq": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "kind": {
+      "enum": [
+       "proposal",
+       "question",
+       "answer",
+       "revision",
+       "counter",
+       "decision",
+       "result",
+       "info",
+       "withdraw"
+      ]
+     },
+     "from": {
+      "type": "object",
+      "required": [
+       "runtime",
+       "person"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "runtime": {
+        "type": "string",
+        "minLength": 1
+       },
+       "person": {
+        "type": "string",
+        "minLength": 1
+       },
+       "claimed_who": {
+        "type": "string"
+       }
+      }
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "body": {
+      "type": "object",
+      "description": "For the proposal (seq 0): claims (memory floors) or changes (file floors), and read_seq and escalate when given. For replies: text, and invite for the proposer.",
+      "properties": {
+       "claims": {
+        "type": "array"
+       },
+       "changes": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 100,
+        "description": "For file floors (a repository, a folder): the files to write or delete. Memory floors use claims. put writes the whole file; paths are relative, use /, and have no empty, ., .. or .git parts.",
+        "items": {
+         "oneOf": [
+          {
+           "type": "object",
+           "additionalProperties": false,
+           "required": [
+            "op",
+            "path",
+            "content"
+           ],
+           "properties": {
+            "op": {
+             "const": "put"
+            },
+            "path": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 4096
+            },
+            "content": {
+             "type": "string"
+            },
+            "encoding": {
+             "enum": [
+              "utf-8",
+              "base64"
+             ],
+             "default": "utf-8"
+            }
+           }
+          },
+          {
+           "type": "object",
+           "additionalProperties": false,
+           "required": [
+            "op",
+            "path"
+           ],
+           "properties": {
+            "op": {
+             "const": "delete"
+            },
+            "path": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 4096
+            }
+           }
+          }
+         ]
+        }
+       },
+       "read_seq": {
+        "type": "integer"
+       },
+       "escalate": {
+        "type": "boolean"
+       },
+       "text": {
+        "type": "string"
+       },
+       "invite": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "opened_at": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "participants": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 60
+   },
+   "maxItems": 8,
+   "description": "Runtimes besides the proposer that may read and reply in this thread (live agent conversation)."
+  },
+  "reason": {
+   "type": "string",
+   "description": "Why the thread was declined, held or expired, in words an agent can act on."
+  },
+  "rule": {
+   "type": "string",
+   "pattern": "^[a-z_]+(\\.[a-z_]+)*$",
+   "description": "The judge's rule code (JUDGE.md), the same on every conforming host."
+  }
+ }
+}

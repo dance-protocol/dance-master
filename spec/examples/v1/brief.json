@@ -1,0 +1,52 @@
+{
+ "type": "brief/v1",
+ "work_item": "wi_ratelimit",
+ "goal": "Move the rate limiter to Redis without breaking middleware tests.",
+ "acceptance": [
+  "All tests in tests/limit.test.ts pass"
+ ],
+ "done": [
+  {
+   "what": "Lua script added",
+   "proof": "commit 16af41b"
+  }
+ ],
+ "decisions": [
+  {
+   "what": "Use one EVALSHA call",
+   "why": "Avoids a race between ZREMRANGEBYSCORE and ZCARD"
+  }
+ ],
+ "dead_ends": [
+  {
+   "tried": "npm i rate-limiter-flexible",
+   "why_not": "MOVED errors with the cluster wrapper",
+   "code_state": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  }
+ ],
+ "assumptions": [
+  {
+   "what": "Staging Redis is 7.0 or later",
+   "checked": false
+  }
+ ],
+ "open": [
+  {
+   "step": "Finish the fail-closed branch",
+   "check": "npm test -- tests/limit.test.ts"
+  }
+ ],
+ "refs": {
+  "repo": "org/service",
+  "branch": "feat/rate-limiter",
+  "head": "16af41b"
+ },
+ "boundaries": [
+  "No deploys"
+ ],
+ "from": {
+  "runtime": "claude-code",
+  "person": "alex"
+ },
+ "written_at": "2026-12-08T09:00:00Z"
+}

@@ -1,0 +1,6 @@
+{
+ "type": "probe",
+ "get": "https://app.example.com/health",
+ "path": "deployment.commit",
+ "equals": "034f1d0"
+}

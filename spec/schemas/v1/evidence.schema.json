@@ -1,0 +1,211 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://letsdance.dev/schemas/v1/evidence.schema.json",
+ "title": "Evidence the judge checks itself",
+ "oneOf": [
+  {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "get",
+    "path",
+    "equals"
+   ],
+   "properties": {
+    "type": {
+     "const": "probe"
+    },
+    "get": {
+     "type": "string",
+     "pattern": "^https://"
+    },
+    "path": {
+     "type": "string"
+    },
+    "equals": {
+     "type": [
+      "string",
+      "number",
+      "boolean"
+     ]
+    }
+   },
+   "description": "Normative. The host fetches `get` only if the floor schema names that exact URL and path for the claim's subject, through an egress guard that refuses private, loopback and link-local addresses, and compares the JSON value at `path` with `equals` as strings."
+  },
+  {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "repo",
+    "live",
+    "commit"
+   ],
+   "properties": {
+    "type": {
+     "const": "deployed_includes"
+    },
+    "repo": {
+     "type": "string"
+    },
+    "live": {
+     "type": "string",
+     "pattern": "^https://"
+    },
+    "path": {
+     "type": "string"
+    },
+    "commit": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{7,40}$"
+    }
+   },
+   "description": "Normative. The host reads the live commit from `live`/`path` (a URL and path the floor schema names for the subject) and checks that `commit` is an ancestor of it in its own clone of `repo`."
+  },
+  {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "repo",
+    "rev",
+    "path",
+    "quote"
+   ],
+   "properties": {
+    "type": {
+     "const": "git"
+    },
+    "repo": {
+     "type": "string"
+    },
+    "rev": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{40}$",
+     "description": "A full commit hash. Branch names and tags move, so they are not evidence."
+    },
+    "path": {
+     "type": "string"
+    },
+    "quote": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "description": "Not normative in v1: hosts may check it, and two hosts need not agree."
+  },
+  {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "url",
+    "quote"
+   ],
+   "properties": {
+    "type": {
+     "const": "url"
+    },
+    "url": {
+     "type": "string",
+     "pattern": "^https://"
+    },
+    "quote": {
+     "type": "string",
+     "minLength": 1
+    },
+    "page_sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   },
+   "description": "Not normative in v1. A page can change: the host records the page hash it saw, and the check holds only for that moment. Earns at most supported."
+  },
+  {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "person",
+    "approval_id",
+    "assertion_sha256"
+   ],
+   "properties": {
+    "type": {
+     "const": "attestation"
+    },
+    "person": {
+     "type": "string"
+    },
+    "approval_id": {
+     "type": "string"
+    },
+    "assertion_sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "thread": {
+     "type": "string",
+     "description": "The held thread this approval was verified for. An approval counts only while the floor host applies that thread."
+    }
+   },
+   "description": "An owner approval the host verified itself for this very thread. It has no signature of its own: the signed statement and proof are in the receipt (receipt.approval). A host ignores an attestation it did not verify for the thread it is applying."
+  },
+  {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "runner",
+    "run_id",
+    "person"
+   ],
+   "properties": {
+    "type": {
+     "const": "run"
+    },
+    "runner": {
+     "type": "string"
+    },
+    "run_id": {
+     "type": "string"
+    },
+    "person": {
+     "type": "string"
+    },
+    "provenance_sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   },
+   "description": "Not normative in v1; the reference host does not check it."
+  },
+  {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "thread",
+    "quote"
+   ],
+   "description": "Normative. The quote appears word for word in a message of a thread on this floor whose state is accepted, accepted_modified or done. Earns at most supported.",
+   "properties": {
+    "type": {
+     "const": "record"
+    },
+    "thread": {
+     "type": "string"
+    },
+    "seq": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "quote": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  }
+ ]
+}

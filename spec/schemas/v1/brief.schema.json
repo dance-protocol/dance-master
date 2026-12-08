@@ -1,0 +1,255 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://letsdance.dev/schemas/v1/brief.schema.json",
+ "title": "Extension (outside the v1 core): Handoff brief (index into the desk record)",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "type",
+  "work_item",
+  "goal",
+  "acceptance",
+  "done",
+  "decisions",
+  "dead_ends",
+  "assumptions",
+  "open",
+  "refs",
+  "from",
+  "written_at"
+ ],
+ "properties": {
+  "type": {
+   "const": "brief/v1"
+  },
+  "work_item": {
+   "type": "string"
+  },
+  "goal": {
+   "type": "string",
+   "minLength": 1
+  },
+  "acceptance": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "done": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "what",
+     "proof"
+    ],
+    "properties": {
+     "what": {
+      "type": "string"
+     },
+     "proof": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "decisions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "what",
+     "why"
+    ],
+    "properties": {
+     "what": {
+      "type": "string"
+     },
+     "why": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "dead_ends": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "tried",
+     "why_not",
+     "code_state"
+    ],
+    "properties": {
+     "tried": {
+      "type": "string"
+     },
+     "why_not": {
+      "type": "string"
+     },
+     "code_state": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     }
+    }
+   }
+  },
+  "assumptions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "what",
+     "checked"
+    ],
+    "properties": {
+     "what": {
+      "type": "string"
+     },
+     "checked": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "open": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "step",
+     "check"
+    ],
+    "properties": {
+     "step": {
+      "type": "string"
+     },
+     "check": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "refs": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "repo",
+    "branch",
+    "head"
+   ],
+   "properties": {
+    "repo": {
+     "type": "string"
+    },
+    "branch": {
+     "type": "string"
+    },
+    "head": {
+     "type": "string"
+    }
+   }
+  },
+  "boundaries": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "provisional": {
+   "type": "boolean"
+  },
+  "in_progress": {
+   "description": "Desk extension: work started but not finished.",
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "questions": {
+   "description": "Desk extension: open questions for the receiver or the person.",
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "checks": {
+   "description": "Desk extension: commands that check the work (the brief's How to check).",
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "last_request": {
+   "description": "Desk extension: the person's last prompt, from the record.",
+   "type": "string"
+  },
+  "state": {
+   "description": "Desk extension: repo state when the brief was written.",
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "dirty": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "code_state": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "files_changed": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "path",
+       "count"
+      ],
+      "properties": {
+       "path": {
+        "type": "string"
+       },
+       "count": {
+        "type": "integer",
+        "minimum": 1
+       }
+      }
+     }
+    }
+   }
+  },
+  "from": {
+   "type": "object",
+   "required": [
+    "runtime",
+    "person"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "runtime": {
+     "type": "string",
+     "minLength": 1
+    },
+    "person": {
+     "type": "string",
+     "minLength": 1
+    },
+    "claimed_who": {
+     "type": "string"
+    }
+   }
+  },
+  "written_at": {
+   "type": "string",
+   "format": "date-time"
+  }
+ }
+}

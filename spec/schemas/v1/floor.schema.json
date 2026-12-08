@@ -1,0 +1,147 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://letsdance.dev/schemas/v1/floor.schema.json",
+ "title": "A floor's rules: what the judge protects and which sources it may check",
+ "description": "Two conforming hosts given the same floor rules and the same proposal reach the same decision, apart from screening (which may only decline or hold) and the answers of network sources at that moment. See JUDGE.md.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "floor",
+  "protected"
+ ],
+ "properties": {
+  "$comment": {
+   "type": "string"
+  },
+  "floor": {
+   "type": "string",
+   "minLength": 1,
+   "description": "The floor's id, e.g. dance:example.com/team-memory."
+  },
+  "type": {
+   "enum": [
+    "memory",
+    "repository"
+   ],
+   "default": "memory",
+   "description": "memory floors take claims; repository floors take file changes."
+  },
+  "protected": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "kinds": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "fact",
+       "decision",
+       "procedure",
+       "view",
+       "opinion",
+       "note",
+       "rule",
+       "config"
+      ]
+     },
+     "description": "Claims of these kinds are held for the owner."
+    },
+    "scopes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "Claims in these scopes are held for the owner, and bots never read them."
+    },
+    "paths": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "Repository floors: changes to files matching these glob patterns are held for the owner."
+    }
+   }
+  },
+  "limits": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "integer",
+    "minimum": 1
+   },
+   "description": "Most characters in a claim's text, by kind; `default` for the rest."
+  },
+  "conditional_expiry_days": {
+   "type": "integer",
+   "minimum": 1,
+   "default": 14
+  },
+  "held_expiry_hours": {
+   "type": "integer",
+   "minimum": 1,
+   "default": 72
+  },
+  "budget_per_runtime_per_day": {
+   "type": "integer",
+   "minimum": 1,
+   "default": 200
+  },
+  "properties": {
+   "type": "object",
+   "description": "Subjects (exact or glob) and the sources the judge may check for each. Evidence from any other source does not count.",
+   "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "single": {
+      "type": "boolean",
+      "default": false,
+      "description": "Only one value may be live at a time."
+     },
+     "evidence": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "type"
+       ]
+      }
+     },
+     "url_hosts": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "git_branches": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
+  "repository": {
+   "type": "object",
+   "description": "Repository floors: where changes go.",
+   "required": [
+    "repo"
+   ],
+   "properties": {
+    "repo": {
+     "type": "string",
+     "pattern": "^[^/\\s]+/[^/\\s]+$"
+    },
+    "base": {
+     "type": "string"
+    },
+    "provider": {
+     "enum": [
+      "github"
+     ],
+     "default": "github"
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,1520 @@
+{
+ "spec": "RFC 8785",
+ "generator": "node v22.23.5",
+ "cases": [
+  {
+   "name": "number 0000000000000000",
+   "input": "0",
+   "expected": "0",
+   "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+  },
+  {
+   "name": "number 8000000000000000",
+   "input": "-0.0",
+   "expected": "0",
+   "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+  },
+  {
+   "name": "number 0000000000000001",
+   "input": "5e-324",
+   "expected": "5e-324",
+   "sha256": "c46e7ca1be4c8734f373a56530787288fa2058d73d07855e9247e949f811a42a"
+  },
+  {
+   "name": "number 8000000000000001",
+   "input": "-5e-324",
+   "expected": "-5e-324",
+   "sha256": "046f4049d09944fcb2efbf2ddb0ea8f05e0204591d6d02c9106efc88190fa7f9"
+  },
+  {
+   "name": "number 7fefffffffffffff",
+   "input": "1.7976931348623157e308",
+   "expected": "1.7976931348623157e+308",
+   "sha256": "c2784e1abd6317452708f3fbf9641c16b959561bc621a1d408c23a20aa2cb585"
+  },
+  {
+   "name": "number ffefffffffffffff",
+   "input": "-1.7976931348623157e308",
+   "expected": "-1.7976931348623157e+308",
+   "sha256": "f0347276b171ff0c36491c912285a2833de7313d1a103a4b1be0274bfe7c021f"
+  },
+  {
+   "name": "number 4340000000000000",
+   "input": "9007199254740992",
+   "expected": "9007199254740992",
+   "sha256": "c681da39d7273a6a24c15c9cac3a75526ff2ecf8ba4ee60346a0c70c8163bdb2"
+  },
+  {
+   "name": "number c340000000000000",
+   "input": "-9007199254740992",
+   "expected": "-9007199254740992",
+   "sha256": "83e109bfd7fb4984b47a46f363627c18dbbd7e57e36b05a04cd162d304df72e9"
+  },
+  {
+   "name": "number 4430000000000000",
+   "input": "295147905179352830000",
+   "expected": "295147905179352830000",
+   "sha256": "7933ef1b34c194c7a327ef424e54282dd2872bc7bda27812f9edf7882ca340c0"
+  },
+  {
+   "name": "number 44b52d02c7e14af5",
+   "input": "9.999999999999997e22",
+   "expected": "9.999999999999997e+22",
+   "sha256": "143eadc1fc2fe10a563df313c717399d1835652d710fa189119ff2e1d5cde33d"
+  },
+  {
+   "name": "number 44b52d02c7e14af6",
+   "input": "1e23",
+   "expected": "1e+23",
+   "sha256": "0b1af6b73e932475817f8eb620deecf21ad7570df3400a23db5c79a9001597f7"
+  },
+  {
+   "name": "number 44b52d02c7e14af7",
+   "input": "1.0000000000000001e23",
+   "expected": "1.0000000000000001e+23",
+   "sha256": "de7cb5db5ee06bf7ef5b74ebcf94cd9d7efda28125905f7ff590724953173c7b"
+  },
+  {
+   "name": "number 444b1ae4d6e2ef4e",
+   "input": "999999999999999700000",
+   "expected": "999999999999999700000",
+   "sha256": "dcabf7269f6bb6ec5ba8b9530825cd7ffe215d4dd26e0a237f9d753513792c07"
+  },
+  {
+   "name": "number 444b1ae4d6e2ef4f",
+   "input": "999999999999999900000",
+   "expected": "999999999999999900000",
+   "sha256": "914b4f8b4bbe2f6e7c36ad7791fc842a7516d149e694b3a71b78cee465ff6d7a"
+  },
+  {
+   "name": "number 444b1ae4d6e2ef50",
+   "input": "1e21",
+   "expected": "1e+21",
+   "sha256": "241c4643fa70b1dcde1205b71be4e3bebb17e9f880c8e1a33d0ead6c27271d3c"
+  },
+  {
+   "name": "number 3eb0c6f7a0b5ed8c",
+   "input": "9.999999999999997e-7",
+   "expected": "9.999999999999997e-7",
+   "sha256": "2ace34b29d30d300aeacd4f2bb83367fa186f11a3f02ed461f35f00fd741a242"
+  },
+  {
+   "name": "number 3eb0c6f7a0b5ed8d",
+   "input": "0.000001",
+   "expected": "0.000001",
+   "sha256": "159fb29a827ad04b260aa6c8ab6d8637f8f2b38af5c4f3cb49d6a21205e040f8"
+  },
+  {
+   "name": "number 41b3de4355555553",
+   "input": "333333333.3333332",
+   "expected": "333333333.3333332",
+   "sha256": "0fdb7bafaf219ccaf278cd0c0a580473db01c774a0baafe72a07d01230ac5c6d"
+  },
+  {
+   "name": "number 41b3de4355555554",
+   "input": "333333333.33333325",
+   "expected": "333333333.33333325",
+   "sha256": "bcbe1777b7d3c91c19c7f90100c595a9b3f1d9b395567da4258baf7ac655d403"
+  },
+  {
+   "name": "number 41b3de4355555555",
+   "input": "333333333.3333333",
+   "expected": "333333333.3333333",
+   "sha256": "6bd9be1c141028789cc35db62f1b43e80d5d4ee24d6d542e775deb16799ff4c7"
+  },
+  {
+   "name": "number 41b3de4355555556",
+   "input": "333333333.3333334",
+   "expected": "333333333.3333334",
+   "sha256": "1e099031ca0cb3cf4054688f7e2e8c95fc72828de5fa7605ce3f729e6cf79d43"
+  },
+  {
+   "name": "number 41b3de4355555557",
+   "input": "333333333.33333343",
+   "expected": "333333333.33333343",
+   "sha256": "cf68ab5e198a77538aafd967fb122a305ba1df95c9348b1fe3dff453c7f7215f"
+  },
+  {
+   "name": "number becbf647612f3696",
+   "input": "-0.0000033333333333333333",
+   "expected": "-0.0000033333333333333333",
+   "sha256": "4e703d4e0928e4f339d03e1fb5454ddc33db657ad735b02530d98123b4fd4b61"
+  },
+  {
+   "name": "number 43143ff3c1cb0959",
+   "input": "1424953923781206.2",
+   "expected": "1424953923781206.2",
+   "sha256": "e1547479d27f057e3197d49417a1dcbe19dd8781b34fa9f83b789925943d00cb"
+  },
+  {
+   "name": "random number 0",
+   "input": "4.1073610330931844e-16",
+   "expected": "4.1073610330931844e-16",
+   "sha256": "9d4090b9fb53119ca9f82945b0e3c6e1e6151ad80a72c374a46de3f591247a31"
+  },
+  {
+   "name": "random number 1",
+   "input": "-1.223723895382136e-17",
+   "expected": "-1.223723895382136e-17",
+   "sha256": "0dd0576890b57fc54a33f4f48a4ab49f423a683707fbe2d936c3eb73ded7bad2"
+  },
+  {
+   "name": "random number 2",
+   "input": "-41398005397059030000",
+   "expected": "-41398005397059030000",
+   "sha256": "5ca90ab8b61cb1bb6b995de73fdd0e725a0f1bc207b1c4a35544e95613d96617"
+  },
+  {
+   "name": "random number 3",
+   "input": "-22264.000750146806",
+   "expected": "-22264.000750146806",
+   "sha256": "4d1f80d085e9a2b00e72ce54adfe4223c0962028bb0a202fc19b3c8fffc74339"
+  },
+  {
+   "name": "random number 4",
+   "input": "2.3502220842055977e+21",
+   "expected": "2.3502220842055977e+21",
+   "sha256": "8650b7166dda595126b41e5dae81747506882862f7dfef9f48df0520ae94c6b4"
+  },
+  {
+   "name": "random number 5",
+   "input": "-3.1858710828237236e-27",
+   "expected": "-3.1858710828237236e-27",
+   "sha256": "4c9f46138bf9b29ecd5f3f94082ac9e61b57c4e2f484c3cce4fe696746a3c6a7"
+  },
+  {
+   "name": "random number 6",
+   "input": "4.882000533398241",
+   "expected": "4.882000533398241",
+   "sha256": "5dbe498619c32ac1ed19368e600315576374fee6e6205377e11f8c6cc4784936"
+  },
+  {
+   "name": "random number 7",
+   "input": "3.914644033648074e+23",
+   "expected": "3.914644033648074e+23",
+   "sha256": "e6b7ff56cc5e0dda79c6d1eac3d2b9ddb2302790fd563e560e19af6e45fee1c1"
+  },
+  {
+   "name": "random number 8",
+   "input": "4.92249809904024e+26",
+   "expected": "4.92249809904024e+26",
+   "sha256": "95a94c887cf5d97dab62c9c6dfeebc4342d8dc8fe5cb2fcc33a2317f2d79b7f4"
+  },
+  {
+   "name": "random number 9",
+   "input": "-490816381527110900000",
+   "expected": "-490816381527110900000",
+   "sha256": "79ec5372ffb6fce5e61198d1065edad46371d4329c0425232581ca409d6bec77"
+  },
+  {
+   "name": "random number 10",
+   "input": "31788.285239599645",
+   "expected": "31788.285239599645",
+   "sha256": "3b56d4170303095e4cb14ce747aa45cb341d37b9ee924bc43d37a9cdd0749c23"
+  },
+  {
+   "name": "random number 11",
+   "input": "31103378930.129112",
+   "expected": "31103378930.129112",
+   "sha256": "3e8bba8612d9159837f18bedc961f080ba73fd6fe8c4253a6217d3fc3ae4a480"
+  },
+  {
+   "name": "random number 12",
+   "input": "-1.7829695832915606e-16",
+   "expected": "-1.7829695832915606e-16",
+   "sha256": "546fe4021aca79e6f65306082d5999be2e85288fb33699853a8ce362398f8d35"
+  },
+  {
+   "name": "random number 13",
+   "input": "-1.8011970329098405e+28",
+   "expected": "-1.8011970329098405e+28",
+   "sha256": "43f7fa0ddee85ddf7ff27164b59fada10d671b48155d36de27dc2b91b816df71"
+  },
+  {
+   "name": "random number 14",
+   "input": "-3.971892709378153e+28",
+   "expected": "-3.971892709378153e+28",
+   "sha256": "d61d50119adea626b72bec37b0ac3cf5e7d9e943ec58ee4097297773bdf2ff3b"
+  },
+  {
+   "name": "random number 15",
+   "input": "1.7015712545253337e-16",
+   "expected": "1.7015712545253337e-16",
+   "sha256": "335788bf1089cb57eea1d8731887a6c489c372f0d58d1ee391fa2692bfbd2db8"
+  },
+  {
+   "name": "random number 16",
+   "input": "4.447583227884024",
+   "expected": "4.447583227884024",
+   "sha256": "06db01794d7ebe3f5e64975ec3d2491674001ccab44c006927ef7d7d1d770b94"
+  },
+  {
+   "name": "random number 17",
+   "input": "-1.1646037618629635e-27",
+   "expected": "-1.1646037618629635e-27",
+   "sha256": "fab4fdc756da536fe315168370405dccaa323e53ccc67821bba5e2d5c51909da"
+  },
+  {
+   "name": "random number 18",
+   "input": "-1.1651758314110339",
+   "expected": "-1.1651758314110339",
+   "sha256": "01208a1ab4f5d3486c4162e6a2f3f568a0b52012209c6a0789605e8fecfd9f0c"
+  },
+  {
+   "name": "random number 19",
+   "input": "-2.1302571124397218e-13",
+   "expected": "-2.1302571124397218e-13",
+   "sha256": "9ab4e4a9d2bdaa8dc9f5c025091a198b8bafb8242b9d3f3d5df1206f2b9350bf"
+  },
+  {
+   "name": "random number 20",
+   "input": "-2.081625175196678e-25",
+   "expected": "-2.081625175196678e-25",
+   "sha256": "647e726a72bd490a9ce1f7d267c38e1ce5e98f93885e04c515503ec3656cc8c1"
+  },
+  {
+   "name": "random number 21",
+   "input": "-2.6362738641910257e-30",
+   "expected": "-2.6362738641910257e-30",
+   "sha256": "b544a892b59d865fac0baf7b73cd00db99ab87f6ce278dff94a3db2a9f6bcf4c"
+  },
+  {
+   "name": "random number 22",
+   "input": "1.2135612196289005e-10",
+   "expected": "1.2135612196289005e-10",
+   "sha256": "a46f5bb4be333871b210a43b8d231e66118031c2f40a7f818b3976a286483f7b"
+  },
+  {
+   "name": "random number 23",
+   "input": "-8.840600191615522e-30",
+   "expected": "-8.840600191615522e-30",
+   "sha256": "7304ed7391dad2bd03ec66d4552b1ed1dfb44f8354a1579b9eac04a3cb2da353"
+  },
+  {
+   "name": "random number 24",
+   "input": "19186088512651.62",
+   "expected": "19186088512651.62",
+   "sha256": "b1587845af9be7cc011cba313ea518af79a68d1b4d397186a8da157673f93565"
+  },
+  {
+   "name": "random number 25",
+   "input": "-3.0165727878920734e+27",
+   "expected": "-3.0165727878920734e+27",
+   "sha256": "664b7e7de1c6a06ab9e99e541312ac16b89ba9d6d0f0ec44fc4a343a1d1b197f"
+  },
+  {
+   "name": "random number 26",
+   "input": "169552648.20717275",
+   "expected": "169552648.20717275",
+   "sha256": "ba8e86fb5e1d70963cd8d31fc9ffe8f1859cded4667ec152e571bf42359bce51"
+  },
+  {
+   "name": "random number 27",
+   "input": "4.226039762143046e-10",
+   "expected": "4.226039762143046e-10",
+   "sha256": "d2638154c4fa82f854316965d2d14da5d723b5f5afd0eedeffbabffde8d76ca7"
+  },
+  {
+   "name": "random number 28",
+   "input": "-3757994.4473691285",
+   "expected": "-3757994.4473691285",
+   "sha256": "55eb14a9caaaa79eeb04c7ca9f7dc48a01406c6ff46780bcf26ec5303274e6e8"
+  },
+  {
+   "name": "random number 29",
+   "input": "4.532439683098346e-22",
+   "expected": "4.532439683098346e-22",
+   "sha256": "969d419c986f2e0e07f83f057fe892b283efa803e7f11e1ebf8c58f3280bd21e"
+  },
+  {
+   "name": "random number 30",
+   "input": "306058522.0810026",
+   "expected": "306058522.0810026",
+   "sha256": "c093219d13dea94529d1480274ead1ba380b78dab68a9f3d6229bc2f7a31c1fe"
+  },
+  {
+   "name": "random number 31",
+   "input": "43839907483197750",
+   "expected": "43839907483197750",
+   "sha256": "21b5c6408c361b9b2292774bacd3c739b1041ca4ebd9deb50542c901909ce722"
+  },
+  {
+   "name": "random number 32",
+   "input": "-4.668666974175721e+26",
+   "expected": "-4.668666974175721e+26",
+   "sha256": "aeeed4749615d0928b11d4d3578b9ee009c46026710c108a51854364fc7fe3ca"
+  },
+  {
+   "name": "random number 33",
+   "input": "-0.00003087209321092814",
+   "expected": "-0.00003087209321092814",
+   "sha256": "b1913177f872b2214ca0afd20a5acbb6f1599b72008de28c5514d8feb84214b8"
+  },
+  {
+   "name": "random number 34",
+   "input": "-1.7057088227011265e-30",
+   "expected": "-1.7057088227011265e-30",
+   "sha256": "57c14bf92a296da2b3a0a289ac5e029a7d7c568c2ef4c7594e2341de7ef41324"
+  },
+  {
+   "name": "random number 35",
+   "input": "-8.990600472316146e-19",
+   "expected": "-8.990600472316146e-19",
+   "sha256": "8636d77c6cb11f355343d70f57a58ce9bd3bbf4bfebf4cc4cb68cc26d9be0b5e"
+  },
+  {
+   "name": "random number 36",
+   "input": "-295206153.06682885",
+   "expected": "-295206153.06682885",
+   "sha256": "372f9490516c3ce9eca9449a4b1072ba3cf4cd2a879f61331eedc3378e387a21"
+  },
+  {
+   "name": "random number 37",
+   "input": "314137549372.3899",
+   "expected": "314137549372.3899",
+   "sha256": "25bd35b40b5b610dd4c7e6908e6aee68f36fe9d994435e1686a15c0d6737cc10"
+  },
+  {
+   "name": "random number 38",
+   "input": "-28.30082180444151",
+   "expected": "-28.30082180444151",
+   "sha256": "7c297f89afa503ea04b3b244a942a0c2e192c95dfa746b855312b1a72b2784fc"
+  },
+  {
+   "name": "random number 39",
+   "input": "0.00262428434798494",
+   "expected": "0.00262428434798494",
+   "sha256": "d1c94969e3163c371da8b5b3407519574d3e30b541292a42b6384a08eafdd654"
+  },
+  {
+   "name": "random number 40",
+   "input": "0.000002066279433201998",
+   "expected": "0.000002066279433201998",
+   "sha256": "7f625bcedbe2f63e299810f23b0f330c6d037d40403d5af911ca80b8576b5abd"
+  },
+  {
+   "name": "random number 41",
+   "input": "2.0257388358004394e-25",
+   "expected": "2.0257388358004394e-25",
+   "sha256": "d577abf8f84b5129e22061a2fca57dcf37ce867885f3972618262f1edb92241c"
+  },
+  {
+   "name": "random number 42",
+   "input": "3.45548959216103e-30",
+   "expected": "3.45548959216103e-30",
+   "sha256": "39750edb3ad1bd1e942ab0c2d648cbcc07176fce06817b7ce1d55ea4fffa7c2a"
+  },
+  {
+   "name": "random number 43",
+   "input": "3834411.690477282",
+   "expected": "3834411.690477282",
+   "sha256": "e53034bfa218a073a941d66bd03ea34a227f0d8303ad29e6c07a0a30e92f837d"
+  },
+  {
+   "name": "random number 44",
+   "input": "3.893455069046468e-23",
+   "expected": "3.893455069046468e-23",
+   "sha256": "6eabae40741d473fb63f6f763836462476abbe8a46268c1d2d6b493c726f44e8"
+  },
+  {
+   "name": "random number 45",
+   "input": "-4.535143922548741e-28",
+   "expected": "-4.535143922548741e-28",
+   "sha256": "accd6aeb886faf4bbfc665f26990d87b833cd74f557eff16320b96c85c64709d"
+  },
+  {
+   "name": "random number 46",
+   "input": "27458131662.56994",
+   "expected": "27458131662.56994",
+   "sha256": "5155db1ca2215b89bb699237e821c12df75285f317b022814e2247386a0e6373"
+  },
+  {
+   "name": "random number 47",
+   "input": "-2.0504778041504326e-19",
+   "expected": "-2.0504778041504326e-19",
+   "sha256": "e0df6f132ec7b10877f4bc8bd9d525ea0980354c21c2fe440dae039cb6111972"
+  },
+  {
+   "name": "random number 48",
+   "input": "-486.26261996105313",
+   "expected": "-486.26261996105313",
+   "sha256": "a8fdcf10a81f699af9ab7485d22856a85fadef8a61328842fb976c2707631c46"
+  },
+  {
+   "name": "random number 49",
+   "input": "-2.6250854949466888e-25",
+   "expected": "-2.6250854949466888e-25",
+   "sha256": "4754292c41666c81dec60663ad4fad9353b3740a9b2f048cab24074dfbc10776"
+  },
+  {
+   "name": "random number 50",
+   "input": "9195086895.488203",
+   "expected": "9195086895.488203",
+   "sha256": "73dd238425f9dbcd0e7e9ad5d94382767c30fbf123d97fba4ff800d6fad8953d"
+  },
+  {
+   "name": "random number 51",
+   "input": "1.7181395762600007e-16",
+   "expected": "1.7181395762600007e-16",
+   "sha256": "a019c88376e5f8fb58de14d83314b0cd57631e4bc9ccfbe684c09143ee224691"
+  },
+  {
+   "name": "random number 52",
+   "input": "6.581024709157646e-11",
+   "expected": "6.581024709157646e-11",
+   "sha256": "775151606cff8a37adaccd04a50f49d1dad79cbf3797e88f5c70fe923cc49117"
+  },
+  {
+   "name": "random number 53",
+   "input": "-17.599054309539497",
+   "expected": "-17.599054309539497",
+   "sha256": "1ff9e0a9afb111b3e24def069bd489e078812dc1a81401439849984f92e8d12b"
+  },
+  {
+   "name": "random number 54",
+   "input": "3.2210410363040867e-27",
+   "expected": "3.2210410363040867e-27",
+   "sha256": "f7497b1a78e43734176adef0bbde416884b4f6b3581dae7a252463dfeb6a2581"
+  },
+  {
+   "name": "random number 55",
+   "input": "-9.084536670707166e-28",
+   "expected": "-9.084536670707166e-28",
+   "sha256": "8a28329efd08a0a98f22d417fd13abd7a28d6ca5d44796aa52b89ed78297e029"
+  },
+  {
+   "name": "random number 56",
+   "input": "-4.301238202024251e-10",
+   "expected": "-4.301238202024251e-10",
+   "sha256": "d42a147131f27006c74e2ecd280d71edc5b7a193c09922cd0f0b4ad61c8fb3b4"
+  },
+  {
+   "name": "random number 57",
+   "input": "-4.711648866068572e+22",
+   "expected": "-4.711648866068572e+22",
+   "sha256": "da9eab8de9020f9f6ec485dc248c1c3aa90fce2d25f61008f06baebb020f27c4"
+  },
+  {
+   "name": "random number 58",
+   "input": "3.967751057352871e-31",
+   "expected": "3.967751057352871e-31",
+   "sha256": "ee4230ea7c2c856fef653c8b777e4bc9943fc638b247b9134449b99d368cfb81"
+  },
+  {
+   "name": "random number 59",
+   "input": "1712065006140619500",
+   "expected": "1712065006140619500",
+   "sha256": "66eca7f3b08004d27056ef477539c0bb74930d2c37011f68f2acd3f21361aa58"
+  },
+  {
+   "name": "random number 60",
+   "input": "2.1686934190802277e-17",
+   "expected": "2.1686934190802277e-17",
+   "sha256": "aad527c8c89b5695265f041bfe913e22a03462c6d6daaad2d8a948b3367991a9"
+  },
+  {
+   "name": "random number 61",
+   "input": "-1.707805271726102e-21",
+   "expected": "-1.707805271726102e-21",
+   "sha256": "7a87a9861002d9fb6e284a97e4570682046ede64aedcd1118ac857846243282d"
+  },
+  {
+   "name": "random number 62",
+   "input": "-3.118113169912249e-15",
+   "expected": "-3.118113169912249e-15",
+   "sha256": "dcab2ff9a1d58ae9a532e35daf7da8cf890142331c7e1a133230a0b0cc8c46d6"
+  },
+  {
+   "name": "random number 63",
+   "input": "-4.9736605747602885e-31",
+   "expected": "-4.9736605747602885e-31",
+   "sha256": "04d7aa08afce71a833cad77cbab77f8896499a61bd44096b408e618a2352aac6"
+  },
+  {
+   "name": "random number 64",
+   "input": "-0.000938267563469708",
+   "expected": "-0.000938267563469708",
+   "sha256": "b8d2d47fb521e4b64e0cfbb6e6da9b0a7fc42d0ad6763134610b355b7559092f"
+  },
+  {
+   "name": "random number 65",
+   "input": "9.944727947004139e-30",
+   "expected": "9.944727947004139e-30",
+   "sha256": "8090c3885ab4f0c1c9dd970e18daebcf4511e6f8612ba449dee2a8274ef3e727"
+  },
+  {
+   "name": "random number 66",
+   "input": "-3.952365091536194e-18",
+   "expected": "-3.952365091536194e-18",
+   "sha256": "05c26217993efbc72149e988ea3734063fa928cdb748a4d126c28d7597af0380"
+  },
+  {
+   "name": "random number 67",
+   "input": "236159586.34763956",
+   "expected": "236159586.34763956",
+   "sha256": "6d618250d6533f33639442001963fdb8dbce6b79a11d11b464401a51457cb1f8"
+  },
+  {
+   "name": "random number 68",
+   "input": "4824306282.680482",
+   "expected": "4824306282.680482",
+   "sha256": "c5e267ef0b903c6902ba56a7b4db91679ca95bdd2915936003afeb742b97d29b"
+  },
+  {
+   "name": "random number 69",
+   "input": "-1840.849060099572",
+   "expected": "-1840.849060099572",
+   "sha256": "4864994ece55314d074fad350efe78e79020a71b972f9718b42cbdcfbc441e2d"
+  },
+  {
+   "name": "random number 70",
+   "input": "-250684842700138700",
+   "expected": "-250684842700138700",
+   "sha256": "d5dcaf744b6983fb49b73aa75f3e710b7097820858acffe2a9ac13a4f97dbad6"
+  },
+  {
+   "name": "random number 71",
+   "input": "5.990247637964785",
+   "expected": "5.990247637964785",
+   "sha256": "23b81be6dfea9591d790315329547d592a9975b73bd6fb5881ea17e2ee0ada41"
+  },
+  {
+   "name": "random number 72",
+   "input": "3.305557898711413e+23",
+   "expected": "3.305557898711413e+23",
+   "sha256": "d5641354b67a5155b6395303fabef79fe3830ec05d524e22a71672e6b4297bc4"
+  },
+  {
+   "name": "random number 73",
+   "input": "-1.7529058153741062e-25",
+   "expected": "-1.7529058153741062e-25",
+   "sha256": "134377d951a99d54acf37e1a474e1cdcefb841b827c92ebbaf18b9c21eb0aed6"
+  },
+  {
+   "name": "random number 74",
+   "input": "1.397594080772251e-21",
+   "expected": "1.397594080772251e-21",
+   "sha256": "2ef158cc196ab9121f8b20f9e0ad92a6cbb1f7e3dd036062f4ecdc4367434df0"
+  },
+  {
+   "name": "random number 75",
+   "input": "-345813896274194.1",
+   "expected": "-345813896274194.1",
+   "sha256": "41dc4223a90c0eaa92c22245954ffe68e1e9637bb6a2b60aba096762776d951b"
+  },
+  {
+   "name": "random number 76",
+   "input": "-277871494414284800000",
+   "expected": "-277871494414284800000",
+   "sha256": "c3631b6fa41b6d171ff0a5d6b1d66b2fa26ced218040da6ddb1619aa83253989"
+  },
+  {
+   "name": "random number 77",
+   "input": "17168482136.912643",
+   "expected": "17168482136.912643",
+   "sha256": "d49a38a62bb7722ef00b954837f00a61a7a6f4390ec93dbfd38baa70edea2737"
+  },
+  {
+   "name": "random number 78",
+   "input": "4.923151915427297e-7",
+   "expected": "4.923151915427297e-7",
+   "sha256": "b728796b5c7cd96b6965edbc92869c77a58f4430f443f04dcbe106375acd7a98"
+  },
+  {
+   "name": "random number 79",
+   "input": "2148866264.6152077",
+   "expected": "2148866264.6152077",
+   "sha256": "c7b06468855eda73dee81a7e308278a164207d811147b2c21280c14eb9667b8e"
+  },
+  {
+   "name": "random number 80",
+   "input": "-4.2373243020847434e+21",
+   "expected": "-4.2373243020847434e+21",
+   "sha256": "107c3cb38fe68143ef5f1e4c41dc5585e902517dd524d880dd46521c07466e6a"
+  },
+  {
+   "name": "random number 81",
+   "input": "4.950420625973493e-7",
+   "expected": "4.950420625973493e-7",
+   "sha256": "ebf65249a1940e13ff5e85b06454e589e284c4f409e87f61e71d8aadaf40cd11"
+  },
+  {
+   "name": "random number 82",
+   "input": "-4327921.962831169",
+   "expected": "-4327921.962831169",
+   "sha256": "b4ed56843618a6490217d03cbfe5bce160bea57a10a99c95a134e8b01d89ec55"
+  },
+  {
+   "name": "random number 83",
+   "input": "4.62509470526129e-14",
+   "expected": "4.62509470526129e-14",
+   "sha256": "a501a330793196b493bd9f3385f51dc312bb6876859a5f2ee14ebce92681e22d"
+  },
+  {
+   "name": "random number 84",
+   "input": "7782.393577508628",
+   "expected": "7782.393577508628",
+   "sha256": "1f6fac8469674afd270c99cbd57742cab16a5eae64fbaebb2d4d4cf0f1884c4e"
+  },
+  {
+   "name": "random number 85",
+   "input": "-195937.81558796763",
+   "expected": "-195937.81558796763",
+   "sha256": "fd895f7f581fa07f51f6a3cb9cd2daba539453b36fce89b0423d462e0d3775c8"
+  },
+  {
+   "name": "random number 86",
+   "input": "-4.231279867235571e-8",
+   "expected": "-4.231279867235571e-8",
+   "sha256": "4db3621781ffe21c17d9dac7f8645fba37c9770dbfa5b081a32e1b4fb858ae65"
+  },
+  {
+   "name": "random number 87",
+   "input": "3134268.468711525",
+   "expected": "3134268.468711525",
+   "sha256": "12800120e9252e92069730dfbab015ba10d0d1582756fbb2d8a868719ef775a8"
+  },
+  {
+   "name": "random number 88",
+   "input": "-446.75803114660084",
+   "expected": "-446.75803114660084",
+   "sha256": "f449b420de1a05b9fff3c360405185f3584a36ecb0fd17b5f86d2f4066b30b49"
+  },
+  {
+   "name": "random number 89",
+   "input": "-1215951933991164000",
+   "expected": "-1215951933991164000",
+   "sha256": "4f7b778b505acf62ef54a0517d98569aa59a808dfbb7d07f1fdc654aba5c0b1c"
+  },
+  {
+   "name": "random number 90",
+   "input": "-0.0343344813445583",
+   "expected": "-0.0343344813445583",
+   "sha256": "7178adbc43883467f5508e7e298ea0d55cf77a23d7897258514cbbeaac3c8e7e"
+  },
+  {
+   "name": "random number 91",
+   "input": "-408708888804.54004",
+   "expected": "-408708888804.54004",
+   "sha256": "afb7bffe92e005ac683b20eae8bdaf0e6e096a7ced74aa9da5f323795fee3bb6"
+  },
+  {
+   "name": "random number 92",
+   "input": "361.04443250223994",
+   "expected": "361.04443250223994",
+   "sha256": "63be018676381616ffdd6feabe884b28cf20d57085da1eb61ddcd64aa15edee3"
+  },
+  {
+   "name": "random number 93",
+   "input": "-0.041525408881716436",
+   "expected": "-0.041525408881716436",
+   "sha256": "1cd5936cbd346e3a3ace169e656ca5a54bf25a338890be7b63bb332a99d3f31c"
+  },
+  {
+   "name": "random number 94",
+   "input": "3.980204125400633e+24",
+   "expected": "3.980204125400633e+24",
+   "sha256": "33effe4a0ef6169502a65b4755017c6ba18fe13ab01b1b5a65c79566f575a5b4"
+  },
+  {
+   "name": "random number 95",
+   "input": "-24222345.78989446",
+   "expected": "-24222345.78989446",
+   "sha256": "64e555140e90da38bd89005bc4665066cf64c685670499f80208f66b86442cc1"
+  },
+  {
+   "name": "random number 96",
+   "input": "1.747897311579436e-29",
+   "expected": "1.747897311579436e-29",
+   "sha256": "d72a4f536300bb642809f5e555642410590999862dd498e91bcfb6b80cc2d1dc"
+  },
+  {
+   "name": "random number 97",
+   "input": "282796.30769975483",
+   "expected": "282796.30769975483",
+   "sha256": "673969cb37736c3cbdc2b21220ce6cccfae5841c4a7913437914cf7488db2553"
+  },
+  {
+   "name": "random number 98",
+   "input": "4.442496278788894e-16",
+   "expected": "4.442496278788894e-16",
+   "sha256": "40cbecf0ed473ed4dbec6a14968a9a016b428ae45c562e733feb8c7862a2c7a5"
+  },
+  {
+   "name": "random number 99",
+   "input": "-2.4229435599409045e-11",
+   "expected": "-2.4229435599409045e-11",
+   "sha256": "1b79f34b965f0c925f3c303993e5dfe39aa0e54394e3904a18aef27f00abf8ee"
+  },
+  {
+   "name": "random number 100",
+   "input": "4907841149251.908",
+   "expected": "4907841149251.908",
+   "sha256": "77c7c62079d21c9ce2319b375d4b5375e74885917d2ee7f558377b9e1dd188f9"
+  },
+  {
+   "name": "random number 101",
+   "input": "1.4865958807058633e-22",
+   "expected": "1.4865958807058633e-22",
+   "sha256": "57403d04f848f8efe21f8deadb18c0a0f05afe1aa76a180742a00f29b9201bc9"
+  },
+  {
+   "name": "random number 102",
+   "input": "1.4864674187265336e-11",
+   "expected": "1.4864674187265336e-11",
+   "sha256": "141aaee325346f31b6890b6078082259e455a3c0dc2728a3fffe154e98ed11bb"
+  },
+  {
+   "name": "random number 103",
+   "input": "-3.4089237242005764e+26",
+   "expected": "-3.4089237242005764e+26",
+   "sha256": "f344dd77df2274e94216191aa164270e40162c3275463fd1f47836f822a8c6d3"
+  },
+  {
+   "name": "random number 104",
+   "input": "318134912056848400000",
+   "expected": "318134912056848400000",
+   "sha256": "2818a11549eb3c624753f0e62dbddc1b75e9277f8b0fb01e8631775379f702aa"
+  },
+  {
+   "name": "random number 105",
+   "input": "1.1875428562052548e-16",
+   "expected": "1.1875428562052548e-16",
+   "sha256": "eee4cd4c9b1d2edc29215a5786dcbab569c253b3513a8313d6ba36750f5a042e"
+  },
+  {
+   "name": "random number 106",
+   "input": "2.952407614793629e-19",
+   "expected": "2.952407614793629e-19",
+   "sha256": "c56a93d61d85014bcdba659c77ad3dbc0b507933609c09288463a3e92984da04"
+  },
+  {
+   "name": "random number 107",
+   "input": "-3.679423441644758e-10",
+   "expected": "-3.679423441644758e-10",
+   "sha256": "f8d30caec0b5ead4fb278f556fffb7d4108e386f27749f5a82ec50b7fee2e991"
+  },
+  {
+   "name": "random number 108",
+   "input": "-0.19459639978595078",
+   "expected": "-0.19459639978595078",
+   "sha256": "951acafaa6becbd0fe61870da34bc97b549fe7aaec3def85746eb01126ffea75"
+  },
+  {
+   "name": "random number 109",
+   "input": "2.1989200008101763e-22",
+   "expected": "2.1989200008101763e-22",
+   "sha256": "7bf5c976f393713140ce8ef7c620b6eb65980d9d6a2706d06e06cac29deca820"
+  },
+  {
+   "name": "random number 110",
+   "input": "-0.001180110836867243",
+   "expected": "-0.001180110836867243",
+   "sha256": "321e1eaaf359a43c038ba7f3a5f029d2f783e9eeaea99b9d99c2bc2a9079c65e"
+  },
+  {
+   "name": "random number 111",
+   "input": "2.1999940858222545e-11",
+   "expected": "2.1999940858222545e-11",
+   "sha256": "461e186fb2ccfa35d05f5e0e2d90a4e51fa7c74f34e1124dad82c540cb761694"
+  },
+  {
+   "name": "random number 112",
+   "input": "-1.9881057785823944e-17",
+   "expected": "-1.9881057785823944e-17",
+   "sha256": "91958bac3a4432d83b3a6706d77a6114dcb0dbe5ac24e76c9d3638e91c8e4a52"
+  },
+  {
+   "name": "random number 113",
+   "input": "4.61855522589758e-18",
+   "expected": "4.61855522589758e-18",
+   "sha256": "b0a7739b54f16bfb8e206d66b0146acb37badc6d5a48f3db5fd3bbecd62b696c"
+  },
+  {
+   "name": "random number 114",
+   "input": "-3352021635510027.5",
+   "expected": "-3352021635510027.5",
+   "sha256": "dedd90a39dcb68ae7176dda2ac47f6bb13d89398a12b3f34602ff21ce74dfa55"
+  },
+  {
+   "name": "random number 115",
+   "input": "0.04815743195358664",
+   "expected": "0.04815743195358664",
+   "sha256": "9e9b1ba04f30ebfcec50e02bceaadcda52468508745df81114892ff70d86ae2a"
+  },
+  {
+   "name": "random number 116",
+   "input": "-1.2426988896913826e-18",
+   "expected": "-1.2426988896913826e-18",
+   "sha256": "8674cf46b89a640614056f767fef66f415af68a67fe7e10d4b10e159d431349a"
+  },
+  {
+   "name": "random number 117",
+   "input": "2.9247696069069205e-8",
+   "expected": "2.9247696069069205e-8",
+   "sha256": "58a334ca3a6230087054e2eef1c34dee0ef0766c3da445218aaddff52152748a"
+  },
+  {
+   "name": "random number 118",
+   "input": "-4.258635865990072e+25",
+   "expected": "-4.258635865990072e+25",
+   "sha256": "5e52cb015e5aa4b8c4ec90b55c75a8811099c2a58cb42a2a0cbdd47ffef7fe03"
+  },
+  {
+   "name": "random number 119",
+   "input": "4.769497013185173e-23",
+   "expected": "4.769497013185173e-23",
+   "sha256": "1a1c4574beb275fac93f2da27b6db63ab683dff02c7163cb664eb3f265e5b81e"
+  },
+  {
+   "name": "random number 120",
+   "input": "-0.00002789401852060109",
+   "expected": "-0.00002789401852060109",
+   "sha256": "4615832b4d6cef4b2097677f40d1235a867ade2ac96d5e3be3311a5f716807a4"
+  },
+  {
+   "name": "random number 121",
+   "input": "-3847841366659849700",
+   "expected": "-3847841366659849700",
+   "sha256": "87c1ac9762c6dc3a410e31cab713c8593b5f30df63363f242f2eaa52e7b1a3f8"
+  },
+  {
+   "name": "random number 122",
+   "input": "-3.310805468354374e+24",
+   "expected": "-3.310805468354374e+24",
+   "sha256": "14b4eba074b47ad451138c92f74f9deec5448a7d2e6044ec2369e9c81e9e6bac"
+  },
+  {
+   "name": "random number 123",
+   "input": "3.166468704584986e+22",
+   "expected": "3.166468704584986e+22",
+   "sha256": "63e039eea7ef763131f813b5a96e3cc25e9e53baf27e83a99c8825917ac3ab9c"
+  },
+  {
+   "name": "random number 124",
+   "input": "1.9225742178969087e-9",
+   "expected": "1.9225742178969087e-9",
+   "sha256": "869bae289a20a397119032fc05151b9630742ab718ba3eba2fc6ec060e64824b"
+  },
+  {
+   "name": "random number 125",
+   "input": "3.6923734587617224e-30",
+   "expected": "3.6923734587617224e-30",
+   "sha256": "a5ae13f485a41ce15407169226613ff223448da418da8dc322b5b530ed5e2ed1"
+  },
+  {
+   "name": "random number 126",
+   "input": "1.8653027317486703",
+   "expected": "1.8653027317486703",
+   "sha256": "dc4b0c648b821cdc5babeb75a8cc484f127e26ffb90fa6f340bc7ac878015f49"
+  },
+  {
+   "name": "random number 127",
+   "input": "-2.271307276096195e-29",
+   "expected": "-2.271307276096195e-29",
+   "sha256": "f2fdc4836bc389be23b2af711944b544dcef2970e6b379bf85927d1f886e8053"
+  },
+  {
+   "name": "random number 128",
+   "input": "-2.727479145396501e+26",
+   "expected": "-2.727479145396501e+26",
+   "sha256": "6846bb40e0a687431fedc58e3592116cb162ed32bde63d79d9837117495c794c"
+  },
+  {
+   "name": "random number 129",
+   "input": "-3.280097849201411e-31",
+   "expected": "-3.280097849201411e-31",
+   "sha256": "71629457654f74171d33ecd6512c20211674aa4472b17ae51bfe45cf766c49a5"
+  },
+  {
+   "name": "random number 130",
+   "input": "1.3011409132741392e-17",
+   "expected": "1.3011409132741392e-17",
+   "sha256": "e3616ec49c36eb7640d24c698a0d34904f88960d5cd9a660a2fe47ebb48e42f8"
+  },
+  {
+   "name": "random number 131",
+   "input": "4.533306064549833e+22",
+   "expected": "4.533306064549833e+22",
+   "sha256": "7ebc7ba101214d14aa4df538370fa2956f193a4388c493cd59af3c7f928948f8"
+  },
+  {
+   "name": "random number 132",
+   "input": "-97294130595400930000",
+   "expected": "-97294130595400930000",
+   "sha256": "d93df32588c10525b969593747bc8c90b8e6ba18c6fafbe8de5d66beb7982071"
+  },
+  {
+   "name": "random number 133",
+   "input": "-4.757149058859795e-18",
+   "expected": "-4.757149058859795e-18",
+   "sha256": "195ee55927c77af071c7f5fe0c8065a84a06f02a8f745c91c82b61eb7b46ae7f"
+  },
+  {
+   "name": "random number 134",
+   "input": "-2.7153690182603896e-9",
+   "expected": "-2.7153690182603896e-9",
+   "sha256": "834994408738ff32ccbfe38aaf7a4cf9ff64b1352957ec2c10688a7b59740aee"
+  },
+  {
+   "name": "random number 135",
+   "input": "-4624170491006225",
+   "expected": "-4624170491006225",
+   "sha256": "cd841d55bd6e5aa14d733a0e741171be282f4b6a5ff4d0ad608cc9cc92f484d7"
+  },
+  {
+   "name": "random number 136",
+   "input": "-1.2653312762267888e+28",
+   "expected": "-1.2653312762267888e+28",
+   "sha256": "f5ba03191be0051bb70824ba30d1227c698506f5fa1eeb0dd88c23f764d8cc49"
+  },
+  {
+   "name": "random number 137",
+   "input": "7.787254755385221e-22",
+   "expected": "7.787254755385221e-22",
+   "sha256": "a5335a1cdff47df1174d979761bd8bec24e4c363528cfdc14ee46c23b5bd173d"
+  },
+  {
+   "name": "random number 138",
+   "input": "-34.32804180774838",
+   "expected": "-34.32804180774838",
+   "sha256": "627433afa05fbcb13e03d2b671054d6976c035b0481727964d8565f465063567"
+  },
+  {
+   "name": "random number 139",
+   "input": "7.584488787688314e+21",
+   "expected": "7.584488787688314e+21",
+   "sha256": "53c4c829a10a0cc889880c2bb6c5281d39ef101321d4db65d3d5e1d50a78be53"
+  },
+  {
+   "name": "random number 140",
+   "input": "-0.00001254776467103511",
+   "expected": "-0.00001254776467103511",
+   "sha256": "0bfa7ffda049c9743775c9f93f9397d1545d343e2ae6531267e771fd36e77ba9"
+  },
+  {
+   "name": "random number 141",
+   "input": "4.655212063807994e-28",
+   "expected": "4.655212063807994e-28",
+   "sha256": "bb92b40ef3397e7f1b10caa2f6c289ffd84433bc3f9bed500a1f2ee12125d6ad"
+  },
+  {
+   "name": "random number 142",
+   "input": "0.0000031957905343733727",
+   "expected": "0.0000031957905343733727",
+   "sha256": "045391baf1c6dc5785ffe82f96c4a87c7086bcfb213af37c45d3a0642eda1ee9"
+  },
+  {
+   "name": "random number 143",
+   "input": "-1.4967037155292928e-28",
+   "expected": "-1.4967037155292928e-28",
+   "sha256": "da25733c32f7ff9b8f3b0cc01d11a0d29a948ef0ca00203bf0527093a8313d38"
+  },
+  {
+   "name": "random number 144",
+   "input": "-214548143.79103482",
+   "expected": "-214548143.79103482",
+   "sha256": "9bb6a4cd657f87c865dcec88d342416f8f85ab9cceaccc1153b23b2e8d67ceaf"
+  },
+  {
+   "name": "random number 145",
+   "input": "1.9359589298255743e+28",
+   "expected": "1.9359589298255743e+28",
+   "sha256": "165f0ea01e8448ddc97f018b73e5d523c622a4f827e97334a4d82ebc3a08f673"
+  },
+  {
+   "name": "random number 146",
+   "input": "1.9699337123893197e+25",
+   "expected": "1.9699337123893197e+25",
+   "sha256": "ad3f4cb99b98d39a96df5d0453391d5dcba68b2297bf6ca0e4460bec1ecc7bd7"
+  },
+  {
+   "name": "random number 147",
+   "input": "-2.0092686242423953e-24",
+   "expected": "-2.0092686242423953e-24",
+   "sha256": "702f4e76c29e295243cfd158ce43cb14414acf36bb5ed94eed29ddccbcce41c5"
+  },
+  {
+   "name": "random number 148",
+   "input": "-2.426196646410972e+26",
+   "expected": "-2.426196646410972e+26",
+   "sha256": "0a55e1749878d594276ea3f0bf166aecb4fac4895b3291e0a30aab33df2f5c6d"
+  },
+  {
+   "name": "random number 149",
+   "input": "9.713574615307153e-18",
+   "expected": "9.713574615307153e-18",
+   "sha256": "7cae5ceb7d503460fcf1cd19e81282d7a141101504fd703779dd4949e0db23c7"
+  },
+  {
+   "name": "random number 150",
+   "input": "252373.86650405824",
+   "expected": "252373.86650405824",
+   "sha256": "bc21d821425cfc32049ddb46ac71da9d73b1882ea2b277c6a8ebc8efe33bff68"
+  },
+  {
+   "name": "random number 151",
+   "input": "2.2622591350227595e-13",
+   "expected": "2.2622591350227595e-13",
+   "sha256": "2b902c4c947b5da1d3f252849b6f68e842cb3daefd08b9162e75914f16f55061"
+  },
+  {
+   "name": "random number 152",
+   "input": "-9.75687198806554e-13",
+   "expected": "-9.75687198806554e-13",
+   "sha256": "396b036112183086da6afb3a59d57d7801063870fc83c1b9340a71a92a8b4ac2"
+  },
+  {
+   "name": "random number 153",
+   "input": "-1.4256765390746297e-22",
+   "expected": "-1.4256765390746297e-22",
+   "sha256": "e8b9cc123a306a7a1aee891d2fcf73ed52b7ff0aba4438be19c6d263ed4a86c9"
+  },
+  {
+   "name": "random number 154",
+   "input": "4.0329446806572377e-13",
+   "expected": "4.0329446806572377e-13",
+   "sha256": "8b2ae44473f164c4f04f30bdebe4aa7c2462a3ddfb0c451d20b7cb8e745fa2e6"
+  },
+  {
+   "name": "random number 155",
+   "input": "0.00023106284090317785",
+   "expected": "0.00023106284090317785",
+   "sha256": "011a979d9378af06b5dafdba92847db694542816f487d881766753c44f826cbf"
+  },
+  {
+   "name": "random number 156",
+   "input": "45679.840026423335",
+   "expected": "45679.840026423335",
+   "sha256": "22a49ba3c0fc9f93a4a74f4eb94da64e31766d2df5bb70c48f04328b3414b7df"
+  },
+  {
+   "name": "random number 157",
+   "input": "8.210783940739929e+26",
+   "expected": "8.210783940739929e+26",
+   "sha256": "dd918d9413156f5e253c0f1bae99543047ea24bb4fd7c8a78f333c483449a750"
+  },
+  {
+   "name": "random number 158",
+   "input": "5.4694827413186435e-15",
+   "expected": "5.4694827413186435e-15",
+   "sha256": "6fda9797d2f8a84d866f5536aa6368755d922e55488e985477252dc62c9a89c4"
+  },
+  {
+   "name": "random number 159",
+   "input": "5894785.956479609",
+   "expected": "5894785.956479609",
+   "sha256": "a63f4fec4a80af13526dc3a5e8f600c4c6d604d3cf81e9f66ca1c4aa66c498c2"
+  },
+  {
+   "name": "random number 160",
+   "input": "-4.6039405022747817e+24",
+   "expected": "-4.6039405022747817e+24",
+   "sha256": "2a93efe7081602e26740fd97c147096ab24a2d33eea105b371d19cc08128c29a"
+  },
+  {
+   "name": "random number 161",
+   "input": "-5.23069358896464e-13",
+   "expected": "-5.23069358896464e-13",
+   "sha256": "ccdba79ee36e1bdb9f4c2484844b1582d677a23a74970a98e93d0e6d0592eec5"
+  },
+  {
+   "name": "random number 162",
+   "input": "-30.5416556308046",
+   "expected": "-30.5416556308046",
+   "sha256": "3d2338ed84be0baeba11b068eff50de408b2e22dec184f000dd6384d5c91b573"
+  },
+  {
+   "name": "random number 163",
+   "input": "-4.6447445428930224e-17",
+   "expected": "-4.6447445428930224e-17",
+   "sha256": "394632187f4fe80b129aad79af3aa45d10a270253ace01f629577ecf6bb86278"
+  },
+  {
+   "name": "random number 164",
+   "input": "1.4104745420627295e-8",
+   "expected": "1.4104745420627295e-8",
+   "sha256": "c82c16017f7fa4c33f981d2b8f04ba89b18f86847311e49d3d4bfe7b7f8da73d"
+  },
+  {
+   "name": "random number 165",
+   "input": "40470567462034.52",
+   "expected": "40470567462034.52",
+   "sha256": "995d526849ec223fbde954ed5077ffc6a68331ba5b7c7f8f7c0a753afd04e77b"
+  },
+  {
+   "name": "random number 166",
+   "input": "-0.000044775921129621564",
+   "expected": "-0.000044775921129621564",
+   "sha256": "66a70ec8e4846cf94195d2da4547bd4e93ca8ae06f8ea6989c224b92f25c3a34"
+  },
+  {
+   "name": "random number 167",
+   "input": "4.2286750883795324e-11",
+   "expected": "4.2286750883795324e-11",
+   "sha256": "9bca84e935d53c4f50fc6faefb1616d7c7c5e8ca9eaf5d552a115c1fe57ef9f9"
+  },
+  {
+   "name": "random number 168",
+   "input": "-4.934676666744053e-16",
+   "expected": "-4.934676666744053e-16",
+   "sha256": "7f405564f1bec847c0e5dd239583611022195efeedf0665bfc3f2329dcf78b73"
+  },
+  {
+   "name": "random number 169",
+   "input": "-54771733237430456",
+   "expected": "-54771733237430456",
+   "sha256": "00d43e7f919d9a5278f04dfa8da15d498a9d327ef576188a9b7239dee9a34abe"
+  },
+  {
+   "name": "random number 170",
+   "input": "3189224319066852400",
+   "expected": "3189224319066852400",
+   "sha256": "7c9c5bee6dac3bad5a6f52b6c5ef7ccba94e3f6ed7c6e7b608fb29d54e9ba047"
+  },
+  {
+   "name": "random number 171",
+   "input": "-5.663137650117279e-28",
+   "expected": "-5.663137650117279e-28",
+   "sha256": "d6a02553506a1979b7e85d3c94172b4bf801d3103740e385c8b19d11bf3a8740"
+  },
+  {
+   "name": "random number 172",
+   "input": "4.148363273125142e-13",
+   "expected": "4.148363273125142e-13",
+   "sha256": "f847fb7ce3bda65c0d13291fc98df0c82db649ab83cb31e12ad9643e0145566e"
+  },
+  {
+   "name": "random number 173",
+   "input": "-6.701349723152817e-22",
+   "expected": "-6.701349723152817e-22",
+   "sha256": "25712bd77371699d8645d42b233a5c0cd224c8c048af5563872ca69825443d9a"
+  },
+  {
+   "name": "random number 174",
+   "input": "-6.893783458508552e-27",
+   "expected": "-6.893783458508552e-27",
+   "sha256": "0eb4455515ad749711f46084946493e666b4ebe742e824ebc654950a835b4824"
+  },
+  {
+   "name": "random number 175",
+   "input": "3.9591634855605664e+28",
+   "expected": "3.9591634855605664e+28",
+   "sha256": "d4244a6b1a508e0c361fe072754ab6e08bfeeb09a0af7b291cf9914451c589b9"
+  },
+  {
+   "name": "random number 176",
+   "input": "3.902270614635199e-8",
+   "expected": "3.902270614635199e-8",
+   "sha256": "4364727252d0c57b1eb7b9c893dbdac00d1e0686ea75eef2db58d45bcb11eed7"
+  },
+  {
+   "name": "random number 177",
+   "input": "0.00004959272362757474",
+   "expected": "0.00004959272362757474",
+   "sha256": "35a3ae6e1c6f24f51cd69eb030dbad824e86b0a6a4ab496201ac96bea82e18fe"
+  },
+  {
+   "name": "random number 178",
+   "input": "4.1597512899898e-30",
+   "expected": "4.1597512899898e-30",
+   "sha256": "d0a57d01f988b786d0fcfc98d863eede6d5c40a42a0659b239c35970ec751c11"
+  },
+  {
+   "name": "random number 179",
+   "input": "-42996353632770.48",
+   "expected": "-42996353632770.48",
+   "sha256": "a0f1936f18cfc6febc558c9830c0f053aa50077739a030cc2096d8f33f5b9efb"
+  },
+  {
+   "name": "random number 180",
+   "input": "2706261712.5920954",
+   "expected": "2706261712.5920954",
+   "sha256": "21fe4ade31bccf77f0d1f4927a6ecc995b15d43751a424859bbab9484284f411"
+  },
+  {
+   "name": "random number 181",
+   "input": "-18703362671658.4",
+   "expected": "-18703362671658.4",
+   "sha256": "4452a6de088b33a3e4cb2dd594a52467c83aa4fc7a598f1dcff9bbcefca48f5e"
+  },
+  {
+   "name": "random number 182",
+   "input": "-1.9993906491436064",
+   "expected": "-1.9993906491436064",
+   "sha256": "6a915909308791e8e825dc77b199bde0e6f2fc0d57025eeb7b7a9febf8f3aff6"
+  },
+  {
+   "name": "random number 183",
+   "input": "-2.580964171793312e-22",
+   "expected": "-2.580964171793312e-22",
+   "sha256": "90e584db5d4e66412460b112258686f5bee2a3a8844bdb2fce4d9788cb263bce"
+  },
+  {
+   "name": "random number 184",
+   "input": "17645792732946574",
+   "expected": "17645792732946574",
+   "sha256": "0ec2b05dd455a1670f71527107ec6e2206d6806f1d0eaefbeda1d36143507346"
+  },
+  {
+   "name": "random number 185",
+   "input": "-2.6781682623550295e-10",
+   "expected": "-2.6781682623550295e-10",
+   "sha256": "d6fd4e28e5257f35bb35eef3ec04c6249f3160edac8f87f34e59a56bb1cd1a9c"
+  },
+  {
+   "name": "random number 186",
+   "input": "7.95067937579006e+25",
+   "expected": "7.95067937579006e+25",
+   "sha256": "3e3ecb99e6d07af2fe3f8bfa35cb7ea21c1bb9f9d37126d7ba4e254184052089"
+  },
+  {
+   "name": "random number 187",
+   "input": "4683280850294977",
+   "expected": "4683280850294977",
+   "sha256": "8545076ba495c6e2febfafd3f31783d5abb972845cce32dc3900d9cd9f01fe93"
+  },
+  {
+   "name": "random number 188",
+   "input": "20.672326046042144",
+   "expected": "20.672326046042144",
+   "sha256": "289072b221df1634d85c1e5c6b15c8d4679b45f2130f17188301880b803222dc"
+  },
+  {
+   "name": "random number 189",
+   "input": "-1272285457234829.8",
+   "expected": "-1272285457234829.8",
+   "sha256": "b9a5e440dd87788dd2e7298bf0c86ddc0980d4e10239c51f1174721ef3597dd3"
+  },
+  {
+   "name": "random number 190",
+   "input": "25349063.775502145",
+   "expected": "25349063.775502145",
+   "sha256": "31d93b4a7d5417d0489823dd540059ebfb7c4dd012ad58c261e86eae4ae876e8"
+  },
+  {
+   "name": "random number 191",
+   "input": "2.490524782333523e-17",
+   "expected": "2.490524782333523e-17",
+   "sha256": "c051aafaf31de81b71f9dd09fdea97faaa8939ac2cee77b21c2a632e89f15214"
+  },
+  {
+   "name": "random number 192",
+   "input": "-246547113405540580",
+   "expected": "-246547113405540580",
+   "sha256": "21cf00fbe05a58ad771e079bacf9cb93a6b4d40ed525160fe2a665a5d7715f87"
+  },
+  {
+   "name": "random number 193",
+   "input": "4.056891729123891e+22",
+   "expected": "4.056891729123891e+22",
+   "sha256": "f830e10bac43a1d459c06f85c2b7449ed21491ebb65736c286fb9ba14a98c7e9"
+  },
+  {
+   "name": "random number 194",
+   "input": "419884247472.50977",
+   "expected": "419884247472.50977",
+   "sha256": "b4cb402d4f6540901feaf8b97ba64ea6fee663119d21d344bd7ff72ee792ca46"
+  },
+  {
+   "name": "random number 195",
+   "input": "-299.4204757269472",
+   "expected": "-299.4204757269472",
+   "sha256": "4f8705c4e293c2f05e3d42fa8273c449d9673bf81763d89487894b8c70f68e63"
+  },
+  {
+   "name": "random number 196",
+   "input": "-1.2133956816978754e+21",
+   "expected": "-1.2133956816978754e+21",
+   "sha256": "69b2900d1ce271d0ed49d430821ca50908fbb060c3196870552c37aa59a23328"
+  },
+  {
+   "name": "random number 197",
+   "input": "-4.981646079104394e+28",
+   "expected": "-4.981646079104394e+28",
+   "sha256": "f189ed32c90bcbdbc034c0b4f8e4a4eabb3c4ccd9628897a36b78dd0db3486e8"
+  },
+  {
+   "name": "random number 198",
+   "input": "-6.654362403787673e-15",
+   "expected": "-6.654362403787673e-15",
+   "sha256": "60869910dce495c46a876f96f40ee6c1bd020de049e2ebf3d7bc234cbfed9091"
+  },
+  {
+   "name": "random number 199",
+   "input": "2.925003638956696e-19",
+   "expected": "2.925003638956696e-19",
+   "sha256": "06ca65c60489dba314ff067e6afaa55737e98f2ff06546be46d6a7b2ed1e0ed8"
+  },
+  {
+   "name": "edge number 1",
+   "input": "1",
+   "expected": "1",
+   "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+  },
+  {
+   "name": "edge number 10",
+   "input": "10",
+   "expected": "10",
+   "sha256": "4a44dc15364204a80fe80e9039455cc1608281820fe2b24f1e5233ade6af1dd5"
+  },
+  {
+   "name": "edge number 100",
+   "input": "100",
+   "expected": "100",
+   "sha256": "ad57366865126e55649ecb23ae1d48887544976efea46a48eb5d85a6eeb4d306"
+  },
+  {
+   "name": "edge number 100000000000000000000",
+   "input": "100000000000000000000",
+   "expected": "100000000000000000000",
+   "sha256": "c344e9487bfbd5c4e03c9fb90d62a5dde5e00b54d55c46e9f4a803aea162b80c"
+  },
+  {
+   "name": "edge number 1e+21",
+   "input": "1e+21",
+   "expected": "1e+21",
+   "sha256": "241c4643fa70b1dcde1205b71be4e3bebb17e9f880c8e1a33d0ead6c27271d3c"
+  },
+  {
+   "name": "edge number 0.000001",
+   "input": "0.000001",
+   "expected": "0.000001",
+   "sha256": "159fb29a827ad04b260aa6c8ab6d8637f8f2b38af5c4f3cb49d6a21205e040f8"
+  },
+  {
+   "name": "edge number 1e-7",
+   "input": "1e-7",
+   "expected": "1e-7",
+   "sha256": "5b33e02f2c5103a05d32f6ba9cb058294452bfbf393967f68bb30c1bdcbbab22"
+  },
+  {
+   "name": "edge number 0.1",
+   "input": "0.1",
+   "expected": "0.1",
+   "sha256": "14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310"
+  },
+  {
+   "name": "edge number 0.5",
+   "input": "0.5",
+   "expected": "0.5",
+   "sha256": "d2cbad71ff333de67d07ec676e352ab7f38248eb69c942950157220607c55e84"
+  },
+  {
+   "name": "edge number 1.5",
+   "input": "1.5",
+   "expected": "1.5",
+   "sha256": "9f29a130438b81170b92a42650f9a94291ecad60bd47af2a3886e75f7f728725"
+  },
+  {
+   "name": "edge number 123456789012345680000",
+   "input": "123456789012345680000",
+   "expected": "123456789012345680000",
+   "sha256": "725abf175290195635e55a971cf88e02a46d6d56e964ec2d8bc47614b9559062"
+  },
+  {
+   "name": "edge number 9007199254740991",
+   "input": "9007199254740991",
+   "expected": "9007199254740991",
+   "sha256": "f40b423c2dd95ff2b2f027e22208f438cf7242862e5e746860e697308c9add26"
+  },
+  {
+   "name": "edge number -9007199254740991",
+   "input": "-9007199254740991",
+   "expected": "-9007199254740991",
+   "sha256": "4c933a456bb8f2e9894b2d0b26480439cd72d52fb8a27cbf8fd7f323f22c7815"
+  },
+  {
+   "name": "string 0",
+   "input": "\"\"",
+   "expected": "\"\"",
+   "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+  },
+  {
+   "name": "string 1",
+   "input": "\"plain\"",
+   "expected": "\"plain\"",
+   "sha256": "945603a8f587786b463c3f94fce115c0fae88fac2728cc96ddf5981cf7f61741"
+  },
+  {
+   "name": "string 2",
+   "input": "\"quote\\\" back\\\\slash\"",
+   "expected": "\"quote\\\" back\\\\slash\"",
+   "sha256": "e2bad05942fbb349ea0fb810af134c162342c1ea6c1119545b93684bdb8d7588"
+  },
+  {
+   "name": "string 3",
+   "input": "\"\\b\\f\\n\\r\\t\"",
+   "expected": "\"\\b\\f\\n\\r\\t\"",
+   "sha256": "88821412381596c0dc2c66e310ae7e66100d7e4196456e2e9f3d261d0b562746"
+  },
+  {
+   "name": "string 4",
+   "input": "\"\\u0000\\u0001\\u001f\"",
+   "expected": "\"\\u0000\\u0001\\u001f\"",
+   "sha256": "3a5f25746de9e33a0a1d8d04f3bb8e3cc03c04b69fbe67fdbc4091e2b3c48fa8"
+  },
+  {
+   "name": "string 5",
+   "input": "\"€$\\u000f\\nA'B\\\"\\\\\\\\\\\"/\"",
+   "expected": "\"€$\\u000f\\nA'B\\\"\\\\\\\\\\\"/\"",
+   "sha256": "48caa679d7f31885aac4a400aa52732f9b304c1a417dfa6e75631e81ca2f785c"
+  },
+  {
+   "name": "string 6",
+   "input": "\"é ö ﬃ\"",
+   "expected": "\"é ö ﬃ\"",
+   "sha256": "1442a2ee752cdaf8f9a9c2bfd17d3c94f7f85e72fbdc3c0a0b16405b54a75dce"
+  },
+  {
+   "name": "string 7",
+   "input": "\"😀 emoji\"",
+   "expected": "\"😀 emoji\"",
+   "sha256": "4bd8f4d98570a6d134ac3f9a297f45ea249b73df6dc875e16a5aaf6bf582447e"
+  },
+  {
+   "name": "string 8",
+   "input": "\"  \"",
+   "expected": "\"  \"",
+   "sha256": "e3a0e2262ac7790f4df36b522a8fbdd4ee3370d568eb15dc25c5f1775f14ed6c"
+  },
+  {
+   "name": "string 9",
+   "input": "\"</script>\"",
+   "expected": "\"</script>\"",
+   "sha256": "2d40980182843ee8c9ae26d20a46d351df4b2afe464b44f29a6074285deb431e"
+  },
+  {
+   "name": "rfc example",
+   "input": "{\"numbers\":[333333333.33333329,1E30,4.50,2e-3,0.000000000000000000000000001],\"string\":\"\\u20ac$\\u000F\\u000aA'\\u0042\\u0022\\u005c\\\\\\\"\\/\",\"literals\":[null,true,false]}",
+   "expected": "{\"literals\":[null,true,false],\"numbers\":[333333333.3333333,1e+30,4.5,0.002,1e-27],\"string\":\"€$\\u000f\\nA'B\\\"\\\\\\\\\\\"/\"}",
+   "sha256": "2d5e01a318d0f0879ab568c4be289c8b1f64ef8921a53c6277d5e069978baacb"
+  },
+  {
+   "name": "rfc sorting",
+   "input": "{\"1\":\"One\",\"€\":\"Euro Sign\",\"\\r\":\"Carriage Return\",\"דּ\":\"Hebrew Letter Dalet With Dagesh\",\"😀\":\"Emoji: Grinning Face\",\"\":\"Control\",\"ö\":\"Latin Small Letter O With Diaeresis\"}",
+   "expected": "{\"\\r\":\"Carriage Return\",\"1\":\"One\",\"\":\"Control\",\"ö\":\"Latin Small Letter O With Diaeresis\",\"€\":\"Euro Sign\",\"😀\":\"Emoji: Grinning Face\",\"דּ\":\"Hebrew Letter Dalet With Dagesh\"}",
+   "sha256": "5e321556d22018a9656991a9e94f77ec175fa193e52a2429d312f8419ec8b08c"
+  },
+  {
+   "name": "nested",
+   "input": "{\"b\":[1,{\"d\":true,\"c\":null}],\"a\":{\"z\":\"last\",\"\":\"empty key\",\"A\":1}}",
+   "expected": "{\"a\":{\"\":\"empty key\",\"A\":1,\"z\":\"last\"},\"b\":[1,{\"c\":null,\"d\":true}]}",
+   "sha256": "cc3a78c8c8e1888096dee35cb5fe52cbcaf19be3df919df08b4466e527b2228f"
+  }
+ ],
+ "invalid": [
+  {
+   "name": "duplicate key",
+   "input": "{\"a\":1,\"a\":2}"
+  },
+  {
+   "name": "lone high surrogate",
+   "input": "\"\\ud800\""
+  },
+  {
+   "name": "lone low surrogate in key",
+   "input": "{\"\\udc00\":1}"
+  }
+ ]
+}

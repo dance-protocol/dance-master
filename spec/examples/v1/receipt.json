@@ -1,0 +1,21 @@
+{
+ "type": "receipt/v1",
+ "floor": "dance:example.com/team-notes",
+ "log_seq": 42,
+ "prev_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+ "thread": "thr_01",
+ "outcome": "accepted",
+ "claims": [
+  {
+   "id": "clm_export_beta",
+   "status": "retired",
+   "reason": "deployed_includes 9057d2e passed"
+  }
+ ],
+ "screening": {
+  "disposition": "allow",
+  "trace_id": "trc_123"
+ },
+ "decided_at": "2026-12-08T09:01:00Z",
+ "kid": "floor-2026-12"
+}

@@ -1,0 +1,29 @@
+{
+ "type": "thread/v1",
+ "id": "thr_01",
+ "floor": "dance:example.com/team-notes",
+ "kind": "change",
+ "state": "accepted",
+ "intent": "Retire the export-beta rule; release 2.4 is live.",
+ "proposer": {
+  "runtime": "claude-code",
+  "person": "alex"
+ },
+ "messages": [
+  {
+   "seq": 0,
+   "kind": "proposal",
+   "from": {
+    "runtime": "claude-code",
+    "person": "alex"
+   },
+   "at": "2026-12-08T09:00:00Z",
+   "body": {
+    "claims": [
+     "clm_export_beta"
+    ]
+   }
+  }
+ ],
+ "opened_at": "2026-12-08T09:00:00Z"
+}
