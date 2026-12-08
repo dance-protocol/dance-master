@@ -148,7 +148,12 @@
    "format": "date-time"
   },
   "supersedes": {
-   "type": "string"
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "minItems": 1,
+   "description": "The claims this one replaced, retired when it was recorded."
   },
   "scope": {
    "type": "string",

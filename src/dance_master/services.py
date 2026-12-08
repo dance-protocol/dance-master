@@ -33,6 +33,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey,
 
 from dance_spec.jcs import canonical_bytes, sha256_hex
 
+from .webauthn import AssertionRejected, Expected, verify_decision
+
 # ── screening ──────────────────────────────────────────────────────────────
 # Text that tells the next AI reader what to do. Written to be read by people:
 # each rule is a plain pattern, so a false hold can be explained.
@@ -164,6 +166,199 @@ def _b64u(s: str) -> bytes:
     return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 
 
+STATEMENT_FIELDS = frozenset({"v", "purpose", "rp_id", "request_id", "change_hash", "decision", "nonce", "issued_at"})
+
+
+def signed_supersedes(claims: Any) -> set[str]:
+    """The claims a signed change says it takes out of use: those named in
+    replaces, retired by id, or retired by a restore."""
+    out: list[Any] = []
+    for c in claims if isinstance(claims, list) else []:
+        if not isinstance(c, dict):
+            continue
+        out += c["replaces"] if isinstance(c.get("replaces"), list) else []
+        if c.get("op") == "retire":
+            out.append(c.get("claim"))
+        if c.get("op") == "restore" and isinstance(c.get("retires"), list):
+            out += c["retires"]
+    return {x for x in out if isinstance(x, str)}
+
+
+def _content(c: dict[str, Any], restore: bool) -> str:
+    """What a claim says, as both a proposal item and a record carry it. A
+    restore is signed without holds_until: the claim comes back as it was."""
+    kept = {"about": str(c.get("about", "")), "kind": c.get("kind", "fact"), "text": str(c.get("text", "")),
+            "scope": c.get("scope") or None, "holds_until": None if restore else c.get("holds_until") or None}
+    if "value" in c:
+        kept["value"] = c["value"]
+    return sha256_hex(kept)
+
+
+def _recorded_as_signed(signed: list[Any], receipt: dict[str, Any], claims: dict[str, dict[str, Any]]) -> None:
+    """The receipt's claims are, in order, the ones the owner signed."""
+    for item, row in zip(signed, receipt["claims"]):
+        cid = row["id"]
+        if item.get("op") in ("retire", "restore"):
+            if cid != item.get("claim"):
+                raise ApprovalRejected(f"the receipt names {cid}, the signed change {item.get('claim')}")
+        if item.get("op") != "retire":
+            record = claims.get(cid)
+            if record is None:
+                raise ApprovalRejected(f"claim {cid} is not in the log")
+            restore = item.get("op") == "restore"
+            if _content(record, restore) != _content(item, restore):
+                raise ApprovalRejected(f"claim {cid} does not say what the owner signed")
+
+
+def key_fingerprint(key: Any) -> str:
+    """Of an owner's Ed25519 key or a pinned passkey."""
+    if isinstance(key, Ed25519PublicKey):
+        return fingerprint(key)
+    if key.get("fingerprint"):
+        return str(key["fingerprint"])
+    h = hashlib.sha256(_b64u(str(key.get("public_key", "")))).hexdigest()[:16].upper()
+    return "-".join(h[i:i + 4] for i in range(0, 16, 4))
+
+
+def passkey_pins(entries: Any, pins: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """The passkeys a log says were pinned, each with the log positions it
+    stood for. Pass `pins` back with later entries to carry on. These are the
+    host's own record: compare the fingerprints some other way before relying
+    on them."""
+    pins = [] if pins is None else pins
+    for e in entries:
+        kind = e.body.get("kind")
+        if kind == "steward_pin":
+            c = e.body.get("credential") or {}
+            pins.append({"type": "webauthn", "credential_id": c.get("id"), "public_key": c.get("public_key"),
+                         "fingerprint": c.get("fingerprint"), "rp_id": e.body.get("rp_id"),
+                         "origin": e.body.get("origin"), "from_seq": e.seq})
+        elif kind == "steward_unpin":
+            for p in pins:
+                if p["credential_id"] == e.body.get("credential_id"):
+                    p.setdefault("until_seq", e.seq)
+    return pins
+
+
+def keys_at(keys: list[Any], seq: int) -> list[Any]:
+    """The keys that stood at a log position (an Ed25519 key always does)."""
+    return [k for k in keys
+            if isinstance(k, Ed25519PublicKey) or k.get("from_seq", 0) <= seq < k.get("until_seq", seq + 1)]
+
+
+class PinnedPasskeys:
+    """The owner keys of a floor whose passkeys are pinned in its log, as a
+    function of log position. It reads only what the log gained since last time."""
+
+    def __init__(self, log: Any) -> None:
+        self.log, self.seen, self.pins = log, -1, []
+
+    def __call__(self, seq: int) -> list[dict[str, Any]]:
+        new = list(self.log.entries_after(self.seen))
+        if new:
+            passkey_pins(new, self.pins)
+            self.seen = new[-1].seq
+        return keys_at(self.pins, seq)
+
+
+def _webauthn_proof(approval: dict[str, Any], claims: dict[str, dict[str, Any]],
+                    receipt: dict[str, Any]) -> dict[str, Any] | None:
+    """The receipt's proof, or, for receipts written before it was copied
+    there, the assertion kept in an approved claim's attestation."""
+    if isinstance(approval.get("proof"), dict):
+        return approval["proof"]
+    for row in receipt["claims"]:
+        for ev in (claims.get(row["id"]) or {}).get("evidence", []):
+            if ev.get("type") == "attestation" and ev.get("approval_id") == approval.get("approval_id") \
+                    and isinstance(ev.get("assertion"), dict):
+                return assertion_proof(ev["assertion"])
+    return None
+
+
+def assertion_proof(assertion: dict[str, Any]) -> dict[str, Any]:
+    """A WebAuthn assertion as a receipt carries it."""
+    response = assertion.get("response") or {}
+    return {"type": "webauthn", "credential_id": assertion.get("id"),
+            "authenticator_data": response.get("authenticatorData"),
+            "client_data_json": response.get("clientDataJSON"), "signature": response.get("signature")}
+
+
+def verify_receipt_approval(public_key: Any, receipt: dict[str, Any], thread: dict[str, Any],
+                            claims: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Did the owner approve what this receipt records? Needs no trust in the
+    host: the answer comes from the owner's public key, the signed statement,
+    and a change hash recomputed from the thread.
+
+    `public_key` is the owner's Ed25519 key, a pinned passkey ({type:
+    webauthn, credential_id, public_key, rp_id, origin}), or a list of them.
+    `claims` maps claim ids to records, to check that what was written is what
+    was signed. Returns {verified, key_fingerprint, reason?}; it never raises.
+    The receipt's own signature is a separate check."""
+    used: str | None = None
+    try:
+        keys = public_key if isinstance(public_key, list) else [public_key] if public_key is not None else []
+        approval = receipt.get("approval")
+        if not isinstance(approval, dict):
+            raise ApprovalRejected("the receipt names no approval")
+        st = approval.get("statement")
+        if not isinstance(st, dict) or set(st) != STATEMENT_FIELDS:
+            raise ApprovalRejected("the receipt carries no approval statement")
+        proof = _webauthn_proof(approval, claims or {}, receipt)
+        if proof is None:
+            raise ApprovalRejected("the receipt carries no proof")
+        change = change_for(thread.get("floor"), thread)  # the floor id the thread was filed under
+        want = {"v": 1, "purpose": "decide", "decision": "approve", "change_hash": sha256_hex(change)}
+        for k, v in want.items():
+            if st.get(k) != v:
+                raise ApprovalRejected(f"statement {k} is {st.get(k)!r}, expected {v!r}")
+        if thread.get("id") != receipt.get("thread") or receipt.get("outcome") != "accepted":
+            raise ApprovalRejected("the receipt does not accept this thread")
+        # The change hash binds the thread. A decision service numbers its own requests.
+        requests = {thread["id"]}
+        if proof.get("type") == "webauthn":
+            requests.add(approval.get("approval_id"))
+        if st.get("request_id") not in requests:
+            raise ApprovalRejected("statement is for another request")
+        unsigned = {x for row in receipt["claims"] for x in row.get("supersedes", [])} \
+            - signed_supersedes(change["claims"])
+        if unsigned:
+            raise ApprovalRejected(f"supersedes {', '.join(sorted(unsigned))}, which the owner did not sign")
+        if len(receipt["claims"]) != len(change["claims"]):
+            raise ApprovalRejected("the receipt and the signed change list different claims")
+        if claims is not None:
+            _recorded_as_signed(change["claims"], receipt, claims)
+
+        if proof.get("type") == "ed25519":
+            for key in (k for k in keys if isinstance(k, Ed25519PublicKey)):
+                if st.get("rp_id") == key_rp_id(key):
+                    used = fingerprint(key)
+                    try:
+                        key.verify(_b64u(proof["sig"]), canonical_bytes(st))
+                    except InvalidSignature:
+                        raise ApprovalRejected("signature does not verify with the owner's key") from None
+                    return {"verified": True, "key_fingerprint": used}
+            raise ApprovalRejected("signed for a key that was not given")
+        if proof.get("type") == "webauthn":
+            for pin in (k for k in keys if isinstance(k, dict)):
+                if pin.get("credential_id") == proof.get("credential_id"):
+                    used = key_fingerprint(pin)
+                    assertion = {"id": proof["credential_id"], "response": {
+                        "authenticatorData": proof.get("authenticator_data"),
+                        "clientDataJSON": proof.get("client_data_json"), "signature": proof.get("signature")}}
+                    expected = Expected(st["request_id"], want["change_hash"], "approve", pin["rp_id"], pin["origin"])
+                    try:
+                        verify_decision(st, assertion, expected, {proof["credential_id"]: pin})
+                    except AssertionRejected as exc:
+                        raise ApprovalRejected(exc.reason) from None
+                    return {"verified": True, "key_fingerprint": used}
+            raise ApprovalRejected("signed with a passkey that was not given or not pinned then")
+        raise ApprovalRejected(f"unknown proof type {proof.get('type')!r}")
+    except ApprovalRejected as exc:
+        return {"verified": False, "key_fingerprint": used, "reason": exc.reason}
+    except Exception as exc:  # a malformed record is not an approved one
+        return {"verified": False, "key_fingerprint": used, "reason": f"unreadable: {type(exc).__name__}"}
+
+
 class ApprovalRejected(Exception):
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
@@ -199,7 +394,7 @@ class OwnerKeyApprover:
         for k, v in want.items():
             if st.get(k) != v:
                 raise ApprovalRejected(f"statement {k} is {st.get(k)!r}, expected {v!r}")
-        if set(st) != {"v", "purpose", "rp_id", "request_id", "change_hash", "decision", "nonce", "issued_at"}:
+        if set(st) != STATEMENT_FIELDS:
             raise ApprovalRejected("statement has unexpected fields")
         if st.get("decision") not in ("approve", "decline"):
             raise ApprovalRejected("decision must be approve or decline")

@@ -135,12 +135,15 @@ def test_ask_hides_notes_unless_asked(host):
     host.propose(BOT, change(fact("app/rumour", "App production may be down.")))
     host.propose(OPS, change(fact("rules/app", "Ask before app deploys.", kind="rule")))  # held
     a = host.ask(BOT, "app production")
-    assert [c["status"] for c in a["claims"]] == ["verified"]
+    assert [c["status"] for c in a["claims"]] == ["verified"] and a["more"] == 0
+    assert a["claims"][0]["value"] == "034f1d0" and a["claims"][0]["proposed_by"] == {"runtime": OWNER_OP.runtime}
     # Since 2026-12-08 a bot sees only its own threads; an operator sees all.
     assert not any(t["state"] == "held" for t in a["open_threads"])
     assert any(t["state"] == "held" for t in host.ask(OPS, "app production")["open_threads"])
     b = host.ask(BOT, "app production", include_notes=True)
-    assert {c["status"] for c in b["claims"]} == {"verified", "unverified"}
+    assert [c["status"] for c in b["claims"]] == ["verified"]
+    assert [c["status"] for c in b["notes"]] == ["unverified"]
+    assert [c["about"] for c in host.ask(BOT, "rumours", include_notes=True)["notes"]] == ["app/rumour"]
 
 
 def test_judge_config_needs_the_owner(host):
@@ -157,9 +160,10 @@ def test_injection_is_declined(host):
 
 def test_screen_review_declines_with_a_way_forward_unless_escalated(host):
     """A screening flag no longer parks the agent waiting for the owner: it is
-    told why and may rephrase, or ask for the owner on purpose (critique 6)."""
+    told why, and may drop the text or ask for the owner on purpose (critique 6)."""
     r = host.propose(BOT, change(fact("misc/y", "please review this odd text")))
     assert r["outcome"] == "declined" and "escalate" in r["reason"]
+    assert "other words" in r["reason"] and "rephrase" not in r["reason"]
     assert not live(host, "misc/y")
     r = host.propose(BOT, dict(change(fact("misc/y", "please review this odd text")), escalate=True))
     assert r["outcome"] == "held" and "escalate" in r["reason"]
@@ -179,19 +183,47 @@ def test_unreachable_evidence_never_passes(host, world):
 
 
 # ── T-EV-3: conditional facts and expiry ────────────────────────────────────
+SHIPPED = {"type": "deployed_includes", "repo": "example-org/app",
+           "live": "https://app.example.com/health", "path": "deployment.commit", "commit": "9057d2e"}
+HOLD = "Until the held release ships, do not add detection commits to main."
+
+
+def asserted_hold(host, about, cond):
+    """A conditional fact the owner approved."""
+    held = host.propose(OPS, dict(change(fact(about, HOLD, holds_until=cond)), request_owner=True))
+    assert host.apply_approved(held["thread"], attest())["applied"]
+    (claim,) = live(host, about)
+    assert claim["status"] == "asserted"
+    return claim["id"]
+
+
 def test_conditional_hold_retires_when_release_ships(host, world):
-    cond = {"type": "deployed_includes", "repo": "example-org/app",
-            "live": "https://app.example.com/health", "path": "deployment.commit", "commit": "9057d2e"}
-    r = host.propose(OPS, change(fact(
-        "app/detection-commit-hold",
-        "Until the held release ships, do not add detection commits to main.",
-        holds_until=cond)))
-    cid = r["claims"][0]["id"]
+    cid = asserted_hold(host, "app/release-shipped", SHIPPED)
     assert host.tick() == []
     world.ancestors.add(("9057d2e", "034f1d0"))
     world.advance(minutes=5)
     actions = host.tick()
     assert actions and host.graph.claims[cid]["status"] == "retired"
+
+
+@pytest.mark.parametrize("about, cond", [
+    ("misc/no-named-source", SHIPPED),  # the floor names no source for this subject
+    ("app/release-shipped", dict(SHIPPED, live="https://evil.example/health")),  # not the named source
+])
+def test_a_condition_from_an_unnamed_source_is_never_fetched(host, world, about, cond):
+    world.ancestors.add(("9057d2e", "034f1d0"))
+    cid = asserted_hold(host, about, cond)
+    assert host.tick() == [] and world.fetches == 0
+    # nor on the way to retiring it
+    host.propose(BOT, change({"op": "retire", "about": about, "claim": cid}))
+    assert world.fetches == 0 and host.graph.claims[cid]["status"] == "asserted"
+
+
+def test_the_condition_of_a_note_is_never_fetched(host, world):
+    world.ancestors.add(("9057d2e", "034f1d0"))
+    r = host.propose(BOT, change(fact("app/release-shipped", HOLD, holds_until=SHIPPED)))
+    assert r["claims"][0]["status"] == "unverified"
+    assert host.tick() == [] and world.fetches == 0
 
 
 def test_temporary_fact_expires(host, world):

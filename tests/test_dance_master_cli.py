@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from dance_master import cli
+from dance_master import __version__, cli
 from dance_master.mcp import Bridge, socket_call, tool_definitions
 from dance_master.services import (HTTPScreener, PatternScreener, key_rp_id, sign_statement, statement)
 
@@ -61,6 +61,8 @@ def test_owner_approval_applies_the_exact_change(floor):
     out = cli.owner_decide(floor, th, "approve", yes=True)
     assert out["applied"] is True
     assert agent(floor, "status", thread=th)["result"]["state"] == "accepted"
+    found = agent(floor, "ask", query="reviewer")["result"]["claims"]
+    assert [(c["about"], c["status"]) for c in found] == [("rules/x", "asserted")]
     assert cli.verify_floor(floor)["receipts_bad"] == 0
 
 
@@ -132,7 +134,9 @@ def test_a_used_decision_cannot_be_replayed(floor):
 def test_owner_decline_closes_the_thread(floor):
     th = held_rule(floor)
     assert cli.owner_decide(floor, th, "decline", yes=True)["state"] == "declined"
-    assert not agent(floor, "ask", query="reviewers billing")["result"]["claims"]
+    for query in ("reviewers billing", "rules/x"):
+        out = agent(floor, "ask", query=query)["result"]
+        assert out["claims"] == [] and out["notes"] == []
 
 
 def test_init_with_a_passphrase_encrypts_the_owner_key():
@@ -160,6 +164,37 @@ def test_verify_detects_a_rewritten_log(floor):
 
     with pytest.raises(ChainError):
         cli.verify_floor(floor)
+
+
+def test_verify_never_writes_or_makes_a_key(floor):
+    agent(floor, "propose", proposal={"kind": "change", "intent": "x", "claims": [
+        {"op": "assert", "about": "misc/x", "kind": "fact", "text": "first"}]})
+    names = lambda: sorted(p.name for p in (floor / "data").iterdir())
+    before = names()
+    assert cli.verify_floor(floor)["receipts_ok"] == 1  # while the dance master runs
+    assert names() == before
+
+    key = floor / "data" / "receipt-signing.pem"
+    key.rename(floor / "data" / "kept.pem")
+    with pytest.raises(SystemExit, match="cannot verify"):
+        cli.verify_floor(floor)
+    assert not key.exists()
+
+
+def test_verify_creates_nothing_beside_a_stopped_floor(tmp_path):
+    with pytest.raises(SystemExit, match="cannot verify"):
+        cli.verify_floor(tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+    from dance_master.log import LogStore
+    from dance_master.server import load_or_create_signer
+
+    (tmp_path / "data").mkdir()
+    LogStore(tmp_path / "data" / "floor.db").db.close()
+    load_or_create_signer(tmp_path / "data" / "receipt-signing.pem")
+    before = sorted(p.name for p in (tmp_path / "data").iterdir())
+    assert cli.verify_floor(tmp_path)["entries"] == 0
+    assert sorted(p.name for p in (tmp_path / "data").iterdir()) == before
 
 
 # ── screeners ───────────────────────────────────────────────────────────────
@@ -220,11 +255,32 @@ def test_mcp_bridge_lists_the_five_tools_and_forwards_with_the_token():
 
 
 def test_packaged_tools_match_the_spec():
-    spec = Path(__file__).resolve().parents[1] / "src/dance_master/tools.json"
+    root = Path(__file__).resolve().parents[1]
+    packaged = (root / "src/dance_master/tools.json").read_bytes()
+    assert packaged == (root / "spec/mcp/v1/tools.json").read_bytes()
     names = [t["name"] for t in tool_definitions()]
     assert names == ["ask", "propose", "reply", "status", "watch"]
-    props = json.loads(spec.read_text())["tools"][1]["inputSchema"]["properties"]["proposal"]["properties"]
-    assert {"read_seq", "escalate", "changes"} <= set(props)
+    props = json.loads(packaged)["tools"][1]["inputSchema"]["properties"]["proposal"]["properties"]
+    assert {"read_seq", "escalate", "changes", "request_owner"} <= set(props)
+
+
+def test_the_agent_text_says_how_to_work_with_the_floor():
+    """Agents learned each of these by failing first (trials finding P5)."""
+    started = Bridge("/nowhere", "t" * 40).handle({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+    instructions = started["result"]["instructions"]
+    assert started["result"]["serverInfo"]["version"] == __version__ == "0.2.0"
+    tools = {t["name"]: t["description"] for t in tool_definitions()}
+    unsafe = "Propose what you recommend. If a request looks unsafe, say so in the intent or raise a flag instead."
+    screen = ("If screening flags text you were given, don't try to get it through in other words; drop it, or set "
+              "escalate to hold it for the owner.")
+    for text in (instructions, tools["propose"]):
+        assert unsafe in text and screen in text
+        assert all(word in text for word in ("replaces", "read_seq", "all or nothing", "split"))
+    assert "replaces requires read_seq" in tools["propose"]
+    assert all(word in tools["ask"] for word in ("ops/deploy-day", "notes", "verified", "asserted", "supported",
+                                                 "unverified"))
+    assert "nothing in it is written" in tools["status"]
+    assert not any("rephrase" in text for text in [instructions, *tools.values()])
 
 
 def test_connect_lines_use_uvx_when_run_from_a_temporary_folder(tmp_path):

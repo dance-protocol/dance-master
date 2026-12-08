@@ -6,6 +6,7 @@
  "protected": {
   "paths": [".github/**", "**/CODEOWNERS", ".gitmodules", "**/*.lock", "**/package-lock.json", "**/pnpm-lock.yaml"]
  },
+ "notes_default": true,
  "held_expiry_hours": 72,
  "budget_per_runtime_per_day": 200
 }

@@ -24,6 +24,7 @@ from jsonschema import Draft202012Validator  # noqa: E402
 from referencing import Registry as SchemaRegistry, Resource  # noqa: E402
 
 from dance_master import cli  # noqa: E402
+from dance_master.audit import audit_folder  # noqa: E402
 from dance_master.floor import FloorSchema, glob_regex  # noqa: E402
 from dance_master.host import HOST_RUNTIME, pull_request_of  # noqa: E402
 from dance_master.mcp import socket_call  # noqa: E402
@@ -203,6 +204,11 @@ def test_protected_path_is_held_then_the_owners_approval_opens_the_pr(floor, gh)
     assert out["approval_id"] in body
     rec = floor.receipts(tid)[-1]["receipt"]
     assert rec["outcome"] == "accepted" and rec["approval"]["approval_id"] == out["approval_id"]
+    # The audit reads a file change's approval too, and the merge receipt after it needs none.
+    gh.merge_pr(pr_number(floor, tid))
+    floor.disp.follow_repository()
+    got = audit_folder(floor.d)
+    assert got["ok"] and got["approvals_ok"] == 1 and floor.thread(tid)["state"] == "accepted", got
 
 
 def test_owner_decline_of_a_held_change_opens_nothing(floor, gh):
@@ -374,7 +380,108 @@ def test_ask_returns_open_threads_and_the_floors_rules(floor, gh):
     assert out["rules"]["type"] == "repository" and ".github/**" in out["rules"]["protected_paths"]
     assert out["rules"]["repository"] == {"repo": REPO, "base": "main"}
     assert floor.call("ask", query="docs")["open_threads"]  # matches a changed path too
+    assert floor.call("ask", query="widget")["open_threads"]  # a part of docs/widgets.md, without its plural
+    assert floor.call("ask", query="docs/widgets.md")["open_threads"]  # the whole path
     assert floor.disp.handle({"method": "health"})["result"]["repository"] == REPO
+
+
+# ── reading files ──────────────────────────────────────────────────────────
+def ask_error(f: Floor, **params) -> dict:
+    r = f.disp.handle({"id": 1, "method": "ask", "token": f.token(), "params": params})
+    assert not r["ok"], r
+    return r["error"]
+
+
+def test_ask_path_returns_the_file_at_the_base_branch(floor, gh):
+    out = floor.call("ask", path="docs/old.md")  # no query needed
+    assert out["file"] == {"path": "docs/old.md", "ref": "main", "commit": gh.repo()["refs"]["main"],
+                           "size": 4, "content": "old\n"}
+    assert out["rules"]["type"] == "repository" and "files" not in out
+    # an open pull request does not change what the base branch holds
+    floor.propose(changes=[{"op": "put", "path": "docs/old.md", "content": "new\n"}])
+    assert floor.call("ask", query="", path="docs/old.md")["file"]["content"] == "old\n"
+    gh.add_file("docs/old.md", "merged\n")
+    assert floor.call("ask", path="docs/old.md")["file"]["content"] == "merged\n"
+
+
+def test_ask_query_matches_file_paths(floor, gh):
+    out = floor.call("ask", query="workflow")
+    assert out["files"] == [".github/workflows/ci.yml"] and out["files_more"] == 0
+    assert out["files_at"] == {"ref": "main", "commit": gh.repo()["refs"]["main"]}
+    for n in range(30):
+        gh.add_file(f"notes/n{n:02}.md", "x\n")
+    gh.add_file("notes/zz-old.md", "x\n")
+    out = floor.call("ask", query="old note")
+    assert out["files"][:2] == ["notes/zz-old.md", "docs/old.md"]  # two words beat one
+    assert len(out["files"]) == 25 and out["files_more"] == 7
+    assert floor.call("ask", query="nothing-like-this")["files"] == []
+    assert "files" not in floor.call("ask", query="")
+
+
+def test_the_tree_is_read_once_per_base_commit(floor, gh):
+    for _ in range(3):
+        floor.call("ask", query="docs", path="README.md")
+    assert len(gh.calls_to("GET", r"/git/trees/")) == 1
+    gh.add_file("docs/b.md", "b\n")
+    assert "docs/b.md" in floor.call("ask", query="docs")["files"]
+    assert len(gh.calls_to("GET", r"/git/trees/")) == 2
+
+
+@pytest.mark.parametrize("path, content, why", [
+    ("docs/missing.md", None, "not a file"),
+    ("docs", None, "a folder"),
+    ("big.txt", "x" * 200_001, "too large"),
+    ("logo.png", b"\x89PNG\x00\xff", "not UTF-8 text"),
+])
+def test_ask_says_why_a_file_cannot_be_read(floor, gh, path, content, why):
+    if content is not None:
+        gh.add_file(path, content)
+    out = floor.call("ask", query="", path=path)
+    assert why in out["file"]["error"] and "content" not in out["file"]
+
+
+def test_github_down_still_answers_the_rest_of_ask(floor, gh):
+    tid = floor.propose(intent="Document the widget sizes.", changes=PAGE)["thread"]
+    gh.fail("GET", f"/repos/{REPO}/git/ref/heads/main", GitHubError(500, "boom"), times=2)
+    out = floor.call("ask", query="widget", path="README.md")
+    assert [t["id"] for t in out["open_threads"]] == [tid]
+    assert "GitHub 500" in out["files_note"] and "GitHub 500" in out["file"]["error"] and "files" not in out
+
+
+def test_files_are_fetched_outside_the_floor_lock(floor, gh):
+    held = []
+    transport = gh.transport
+
+    def watched(*a, **k):
+        held.append(floor.disp.lock.locked())
+        return transport(*a, **k)
+
+    floor.disp.follower.gateway.dance.client._transport = watched
+    assert floor.call("ask", query="docs", path="README.md")["file"]["content"]
+    assert held and not any(held)
+
+
+def test_bad_or_unauthorised_reads_never_reach_github(floor, gh):
+    for path in ("../secrets", "/etc/passwd", ".git/config"):
+        assert ask_error(floor, query="", path=path)["code"] == "request.invalid"
+    assert ask_error(floor, query="", path=7)["code"] == "request.invalid"
+    r = floor.disp.handle({"id": 1, "method": "ask", "token": "x" * 40, "params": {"query": "docs", "path": "README.md"}})
+    assert r["error"]["code"] == "auth.unknown_token"
+    assert not gh.http
+
+
+def test_a_memory_floor_has_no_files_to_read():
+    d = Path(tempfile.mkdtemp(prefix="drp", dir="/tmp"))
+    try:
+        cli.init(d, ["agent-a"], "dance:test/mem", passphrase=None)
+        disp, _ = cli.build(d, screener=PatternScreener())
+        tok = (d / "tokens" / "agent-a.token").read_text().strip()
+        ask = lambda **p: disp.handle({"id": 1, "method": "ask", "token": tok, "params": p})
+        assert "repository floors only" in ask(query="", path="README.md")["error"]["reason"]
+        out = ask(query="readme", path="")["result"]
+        assert "files" not in out and "file" not in out
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
 
 
 def test_records_validate_against_the_published_schemas(floor, gh):

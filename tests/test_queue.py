@@ -189,3 +189,16 @@ def test_flagged_text_never_lands_whatever_the_queue_does(make_host, disposition
     r = call(d, A, "propose", proposal=change(fact("misc/q", text)))
     assert r["outcome"] == "declined"
     assert not d.host.graph.live_about("misc/q")
+
+
+def test_a_request_for_the_owner_keeps_its_flag_over_a_restart_and_is_limited_in_line(make_host):
+    host = make_host()
+    d = Dispatcher(host, registry(), "shadow", start_applier=False)
+    ask = [dict(change(fact(f"misc/o{i}", f"fact {i}")), request_owner=True) for i in range(4)]
+    queued = [call(d, A, "propose", proposal=p, wait_s=0)["thread"] for p in ask[:3]]
+    over = d.handle({"id": 1, "method": "propose", "token": A, "params": {"proposal": ask[3], "wait_s": 0}})
+    assert over["error"]["code"] == "queue.full"
+    d2 = Dispatcher(make_host(log=host.log), registry(), "shadow")
+    assert d2.drain()
+    got = [call(d2, A, "status", thread=t) for t in queued]
+    assert [(t["state"], t["rule"]) for t in got] == [("held", "owner.review_requested")] * 3

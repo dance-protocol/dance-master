@@ -14,6 +14,9 @@ token; the dance master then follows it:
   check failing, a conflict      -> needs_info, with the reason
   otherwise                      -> open
 
+Agents have no GitHub access, so `ask` reads for them: the paths a query
+matches, and with `path` one text file at the base branch.
+
 GitHub calls need the optional dance-github package (`pip install
 dance-github`). Network calls never run under the floor lock: the follower
 reads what to do under the lock, talks to GitHub outside it, and writes the
@@ -31,10 +34,12 @@ from typing import Any, Callable, ContextManager
 
 from dance_spec.jcs import sha256_hex
 
-from .host import DanceMaster, Refused, pull_request_of
+from . import search
+from .host import ASK_LIMIT, DanceMaster, Refused, pull_request_of
 from .services import change_for
 
 FOLLOW_S = 60.0
+MAX_READ_BYTES = 200_000  # the largest file `ask` returns
 TOKEN_FILE = "github-token"
 
 # Default protected paths for a new repository floor (see floors/repository.json).
@@ -214,6 +219,59 @@ class GitHubGateway:
 
     def close(self, number: int) -> None:
         self.dance.client.patch(f"/repos/{self.dance.full}/pulls/{number}", {"state": "closed"})
+
+    def read_file(self, path: str) -> dict[str, Any]:
+        return self.dance.read_file(path, max_bytes=MAX_READ_BYTES)
+
+    def list_paths(self) -> dict[str, Any]:
+        return self.dance.list_paths()
+
+
+# ── reading files for `ask` ─────────────────────────────────────────────
+def check_path(path: str) -> None:
+    """Refuse a path no repository file can have, before asking GitHub."""
+    adapter = _need_dance_github()
+    try:
+        adapter._validate_path(path)
+    except adapter.DanceError as exc:
+        raise Refused(f"path: {exc}") from None
+
+
+def _why_not(exc: Exception) -> str:
+    adapter = _need_dance_github()
+    from dance_github.github import GitHubError
+
+    if isinstance(exc, adapter.DanceError):
+        return str(exc)
+    if isinstance(exc, GitHubError):
+        return f"GitHub {exc.status}: {exc.message}"
+    return type(exc).__name__
+
+
+def read_for_ask(gateway: Any, query: str, path: str | None) -> dict[str, Any]:
+    """What `ask` adds on a repository floor: the files `query` matches, best
+    first, and the file at `path`. Talks to GitHub, so never call it under the
+    floor lock. A failure is reported in the answer: the rest of `ask` stands."""
+    out: dict[str, Any] = {}
+    terms = search.query_terms(query)
+    if terms:
+        try:
+            listing = gateway.list_paths()
+        except Exception as exc:
+            out["files_note"] = f"the repository's files could not be listed: {_why_not(exc)}"
+        else:
+            scored = [(len(search.hits(terms, search.subject_terms(p))), p) for p in listing["paths"]]
+            found = [p for n, p in sorted(scored, key=lambda s: (-s[0], s[1])) if n]
+            out.update(files=found[:ASK_LIMIT], files_more=max(0, len(found) - ASK_LIMIT),
+                       files_at={"ref": listing["ref"], "commit": listing["commit"]})
+            if listing.get("truncated"):
+                out["files_note"] = "GitHub cut the file listing short: other files may match"
+    if path:
+        try:
+            out["file"] = gateway.read_file(path)
+        except Exception as exc:
+            out["file"] = {"path": path, "error": _why_not(exc)}
+    return out
 
 
 # ── following the pull requests ─────────────────────────────────────────

@@ -22,7 +22,7 @@ FIXED_FIELDS = {
 
 
 TOP_KEYS = {"$comment", "floor", "type", "protected", "limits", "conditional_expiry_days", "held_expiry_hours",
-            "budget_per_runtime_per_day", "properties", "repository"}
+            "budget_per_runtime_per_day", "properties", "repository", "notes_default"}
 PROTECTED_KEYS = {"kinds", "scopes", "paths"}
 PROPERTY_KEYS = {"single", "evidence", "url_hosts", "git_branches"}
 REPOSITORY_KEYS = {"repo", "base", "provider"}
@@ -66,6 +66,8 @@ def check_floor_rules(raw: Any) -> None:
     for name, spec in (raw.get("properties") or {}).items():
         if not isinstance(spec, dict) or set(spec) - PROPERTY_KEYS:
             raise ValueError(f"property {name!r}: unknown keys")
+    if not isinstance(raw.get("notes_default", False), bool):
+        raise ValueError("notes_default must be true or false")
     if raw.get("type", "memory") not in ("memory", "repository"):
         raise ValueError("type must be memory or repository")
     paths = prot.get("paths", [])
@@ -105,6 +107,7 @@ class FloorSchema:
     type: str = "memory"
     protected_paths: list[str] = field(default_factory=list)
     repository: dict[str, Any] | None = None
+    notes_default: bool = False  # does `ask` show unverified claims when the caller does not say
 
     @classmethod
     def load(cls, path: str | Path) -> "FloorSchema":
@@ -136,6 +139,7 @@ class FloorSchema:
             type=str(raw.get("type", "memory")),
             protected_paths=list(prot.get("paths", [])),
             repository=dict(raw["repository"]) if raw.get("repository") else None,
+            notes_default=raw.get("notes_default", False),
         )
 
     def protected_path_hits(self, paths: list[str]) -> list[tuple[str, str]]:
