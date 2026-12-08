@@ -15,10 +15,10 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives import serialization
 
-from dance_host import cli
-from dance_host.floor import FloorSchema
-from dance_host.host import Refused
-from dance_host.mcp import socket_call
+from dance_master import cli
+from dance_master.floor import FloorSchema
+from dance_master.host import Refused
+from dance_master.mcp import socket_call
 from dance_spec.jcs import canonical_bytes
 from tests.conftest import BOT, OWNER_OP, change, fact
 
@@ -77,7 +77,7 @@ def test_accepted_has_no_rule_and_the_receipt_names_its_screener(host):
 
 
 def test_all_rule_codes_in_the_host_are_listed():
-    src = (ROOT / "src/dance_host/host.py").read_text() + (ROOT / "src/dance_host/server.py").read_text()
+    src = (ROOT / "src/dance_master/host.py").read_text() + (ROOT / "src/dance_master/server.py").read_text()
     import re
 
     used = set(re.findall(r'"((?:protected|screening|retire|claim|evidence|floor|change|owner|held)\.[a-z_.]+|stale)"', src))
@@ -156,7 +156,7 @@ def test_tokens_add_rotate_revoke(floor):
 
 # ── floor rules ────────────────────────────────────────────────────────────
 def test_floor_rules_refuse_unknown_keys():
-    good = json.loads((ROOT / "src/dance_host/floors/team-memory.json").read_text())
+    good = json.loads((ROOT / "src/dance_master/floors/team-memory.json").read_text())
     FloorSchema.from_dict(good)
     for bad in (dict(good, protect={"kinds": ["rule"]}),                 # misspelt: would unprotect rules
                 dict(good, protected={"kind": ["rule"]}),

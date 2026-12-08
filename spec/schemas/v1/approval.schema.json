@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://letsdance.dev/schemas/v1/approval.schema.json",
  "title": "Approval statement: what the owner signs",
- "description": "The owner approves or declines one held change by signing this statement. Proof by passkey (WebAuthn): the challenge is base64url(SHA-256(RFC 8785 form of the statement)), and rp_id is the relying party ID. Proof by key: an Ed25519 signature over the RFC 8785 form, and rp_id is \"ed25519:\" plus the key's fingerprint. Either way the floor host recomputes change_hash from its own copy of the change and verifies the proof against the key it pinned when the owner enrolled; it never takes a decision service's word. purpose \"view\" unlocks a sealed change for reading and decides nothing.",
+ "description": "The owner approves or declines one held change by signing this statement. Proof by passkey (WebAuthn): the challenge is base64url(SHA-256(RFC 8785 form of the statement)), and rp_id is the relying party ID. Proof by key: an Ed25519 signature over the RFC 8785 form, and rp_id is \"ed25519:\" plus the key's fingerprint. Either way the dance master recomputes change_hash from its own copy of the change and verifies the proof against the key it pinned when the owner enrolled; it never takes a decision service's word. purpose \"view\" unlocks a sealed change for reading and decides nothing.",
  "type": "object",
  "additionalProperties": false,
  "required": [
@@ -37,7 +37,7 @@
   "change_hash": {
    "type": "string",
    "pattern": "^[0-9a-f]{64}$",
-   "description": "SHA-256 of the RFC 8785 form of the change as the floor host shows it: {floor, thread, intent, proposer, claims, changes?}."
+   "description": "SHA-256 of the RFC 8785 form of the change as the dance master shows it: {floor, thread, intent, proposer, claims, changes?}."
   },
   "decision": {
    "enum": [

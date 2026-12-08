@@ -1,4 +1,4 @@
-"""Floor host core: PRD tests T-GATE-*, T-EV-*, PH-1, PH-4, PH-10, PH-17, receipts, scheduler."""
+"""Dance master core: PRD tests T-GATE-*, T-EV-*, PH-1, PH-4, PH-10, PH-17, receipts, scheduler."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ import sqlite3
 import pytest
 
 from conftest import BOT, OWNER_OP, OPS, attest, change, fact, probe
-from dance_host.graph import fold
-from dance_host.host import Caller, Refused
-from dance_host.log import ChainError, LogStore
-from dance_host.receipts import Signer, verify
+from dance_master.graph import fold
+from dance_master.host import Caller, Refused
+from dance_master.log import ChainError, LogStore
+from dance_master.receipts import Signer, verify
 
 
 def live(host, about):

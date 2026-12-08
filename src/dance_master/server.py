@@ -1,4 +1,4 @@
-"""The floor host server: one Unix socket, newline-delimited JSON, and the
+"""The dance master server: one Unix socket, newline-delimited JSON, and the
 queue that gives every proposal a place in line.
 
 Request:  {"id": 1, "method": "propose", "token": "<runtime token>", "params": {...}}
@@ -53,7 +53,7 @@ from typing import Any, Callable
 
 from cryptography.hazmat.primitives import serialization
 
-from .host import Caller, FloorHost, Prepared, Refused
+from .host import Caller, DanceMaster, Prepared, Refused
 from .receipts import Signer
 
 MAX_LINE = 1 << 20
@@ -215,7 +215,7 @@ class Dispatcher:
 
     def __init__(
         self,
-        host: FloorHost,
+        host: DanceMaster,
         registry: Registry,
         mode: str,
         steward: Any = None,
@@ -339,7 +339,7 @@ class Dispatcher:
             got = self.follower.open_threads([result["thread"]]).get(result["thread"], {})
         except Exception as exc:  # the follower retries; the decision stands
             got = {"opened": False, "reason": f"the pull request is not open yet ({type(exc).__name__}); "
-                                              "the floor host retries every minute"}
+                                              "the dance master retries every minute"}
         out = dict(result)
         if got.get("opened"):
             out["pull_request"] = got.get("pull_request")
@@ -350,7 +350,7 @@ class Dispatcher:
         return out
 
     def follow_repository(self) -> list[str]:
-        """One follower pass now (tests, `dance-host` tools). [] on memory floors."""
+        """One follower pass now (tests, `dance-master` tools). [] on memory floors."""
         return self.follower.step() if self.follower is not None else []
 
     def place(self, thread: str) -> int | None:
@@ -393,7 +393,7 @@ class Dispatcher:
 
     def _caller(self, req: dict[str, Any]) -> Caller:
         if self.mode == "off":
-            raise Refused("floor host is off")
+            raise Refused("dance master is off")
         caller = self.registry.resolve(req.get("token"))
         if caller is None:
             raise Refused("unknown runtime token")
@@ -455,7 +455,7 @@ class Dispatcher:
         from .services import ApprovalRejected
 
         if self.approver is None:
-            raise Refused("this floor host takes owner decisions another way")
+            raise Refused("this dance master takes owner decisions another way")
         st, sig = params.get("statement"), params.get("sig")
         if not isinstance(st, dict) or not isinstance(sig, str):
             raise Refused("decide needs statement and sig")
@@ -463,7 +463,9 @@ class Dispatcher:
         if t is None or t.get("state") != "held":
             raise Refused("no held thread with that id")
         try:
-            aid = self.approver.check(st, sig, self.host.schema.floor, t)
+            # Bind to the floor ID the thread was filed under, so renaming a
+            # floor does not void approvals already in flight.
+            aid = self.approver.check(st, sig, t.get("floor") or self.host.schema.floor, t)
         except ApprovalRejected as exc:
             self.host.log.append({"kind": "owner_decision_refused", "thread": t["id"], "reason": exc.reason})
             raise Refused(f"approval refused: {exc.reason}") from None

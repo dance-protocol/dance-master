@@ -1,10 +1,10 @@
-"""Repository floors: the floor host, not the agent, opens the pull request.
+"""Repository floors: the dance master, not the agent, opens the pull request.
 
-The host holds the only write credential for the repository (a GitHub token
+The dance master holds the only write credential for the repository (a GitHub token
 read from DIR/github-token, mode 0600, or GH_TOKEN at serve time). Agents hold
 only Dance runtime tokens. A `change` with `changes` that the judge accepts
-becomes a pull request on branch `dance/<thread id>`, opened with the host's
-token; the host then follows it:
+becomes a pull request on branch `dance/<thread id>`, opened with the dance master's
+token; the dance master then follows it:
 
   merged                         -> accepted (accepted_modified if someone else
                                     pushed to the branch); receipt names the
@@ -31,7 +31,7 @@ from typing import Any, Callable, ContextManager
 
 from dance_spec.jcs import sha256_hex
 
-from .host import FloorHost, Refused, pull_request_of
+from .host import DanceMaster, Refused, pull_request_of
 from .services import change_for
 
 FOLLOW_S = 60.0
@@ -120,11 +120,11 @@ def pr_body(floor: str, thread: dict[str, Any]) -> str:
     changes = (thread["messages"][0].get("body") or {}).get("changes") or []
     rows = [
         ("Proposing runtime", f"`{_plain(proposer.get('runtime', '?'), 60)}` (from its Dance runtime token, "
-                              "which the floor host checks; not a name the agent typed)"),
+                              "which the dance master checks; not a name the agent typed)"),
         ("For person", f"`{_plain(proposer.get('person', '?'), 60)}`"),
         ("Dance floor", f"`{_plain(floor, 200)}`"),
         ("Dance thread", f"`{thread['id']}`"),
-        ("Change hash", f"`{change_hash(floor, thread)}` (SHA-256 of the change as the host holds it; "
+        ("Change hash", f"`{change_hash(floor, thread)}` (SHA-256 of the change as the dance master holds it; "
                         "the owner signs this hash)"),
     ]
     approval = approval_of(thread)
@@ -137,7 +137,7 @@ def pr_body(floor: str, thread: dict[str, Any]) -> str:
         else:
             files.append(f"delete  {ch.get('path')}")
     lines = [
-        "Opened by the Dance floor host, which holds the only write credential for this repository. "
+        "Opened by the Dance master, which holds the only write credential for this repository. "
         "The proposing agent never had GitHub access; it proposed through the floor, whose judge screened "
         "the text and checked the floor's rules before this pull request was opened.",
         "",
@@ -185,11 +185,11 @@ def load_token(d: Path, env: dict[str, str] | None = None) -> str:
     token = ((env if env is not None else os.environ).get("GH_TOKEN") or "").strip()
     if token:
         return token
-    raise SystemExit(f"a repository floor needs the host's GitHub token in {path} (mode 600) or GH_TOKEN")
+    raise SystemExit(f"a repository floor needs the dance master's GitHub token in {path} (mode 600) or GH_TOKEN")
 
 
 class GitHubGateway:
-    """The host's only path to GitHub, with the host's token."""
+    """The dance master's only path to GitHub, with the dance master's token."""
 
     def __init__(self, client: Any, repo: str, base: str | None = None) -> None:
         adapter = _need_dance_github()
@@ -222,7 +222,7 @@ class Follower:
     are merged or closed. `lock` is the floor lock (the Dispatcher's
     Condition); `notify` wakes watchers after a write."""
 
-    def __init__(self, host: FloorHost, gateway: Any, lock: ContextManager[Any],
+    def __init__(self, host: DanceMaster, gateway: Any, lock: ContextManager[Any],
                  notify: Callable[[], None] = lambda: None, log: Callable[[str], None] | None = None) -> None:
         self.host = host
         self.gateway = gateway
@@ -292,7 +292,7 @@ class Follower:
             self.log(f"{thread_id}: could not open the pull request yet ({why}); retrying")
         self.last_error[thread_id] = why
         return {"opened": False, "state": "open",
-                "reason": f"the pull request is not open yet ({why}); the floor host retries every minute"}
+                "reason": f"the pull request is not open yet ({why}); the dance master retries every minute"}
 
     def _decline(self, thread_id: str, why: str, rule: str) -> None:
         with self.lock:

@@ -12,9 +12,9 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
-from dance_host import cli
-from dance_host.mcp import socket_call
-from dance_host.services import key_rp_id, sign_statement, statement
+from dance_master import cli
+from dance_master.mcp import socket_call
+from dance_master.services import key_rp_id, sign_statement, statement
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMAS = {p.name.removesuffix(".schema.json"): json.loads(p.read_text())

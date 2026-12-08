@@ -1,5 +1,5 @@
 {
- "$comment": "Dance v1 (draft): the MCP tools a floor host offers an agent. Agents contribute to the floor rather than to each other directly. Every call carries the calling runtime's own token, set when the MCP server is configured; a name the caller types is never identity.",
+ "$comment": "Dance v1 (draft): the MCP tools a dance master offers an agent. Agents contribute to the floor rather than to each other directly. Every call carries the calling runtime's own token, set when the MCP server is configured; a name the caller types is never identity.",
  "version": "dance/v1",
  "tools": [
   {

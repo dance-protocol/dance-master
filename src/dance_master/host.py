@@ -1,4 +1,4 @@
-"""The floor host: gate, verbs and scheduler over one floor's log.
+"""The dance master: gate, verbs and scheduler over one floor's log.
 
 Gate order: who → screen in → check → decide → apply → receipt.
 Authority is checked before any effect: nothing is appended until every claim
@@ -56,11 +56,11 @@ _REFUSAL_CODES = [
     ("frozen", "runtime.frozen"), ("budget", "budget"), ("screening unavailable", "screening.unavailable"),
     ("unknown screening", "screening.unavailable"), ("screening blocked", "screening.block"),
     ("queue full", "queue.full"), ("too many watchers", "busy"), ("unknown runtime token", "auth.unknown_token"),
-    ("unknown runtime", "request.unknown_runtime"), ("floor host is off", "host.off"),
+    ("unknown runtime", "request.unknown_runtime"), ("dance master is off", "host.off"),
     ("no such thread", "thread.not_found"), ("no held thread", "thread.not_held"), ("thread is", "thread.closed"),
     ("only ", "not_allowed"), ("a reply is at most", "request.too_large"), ("nothing live", "claim.not_found"),
     ("protected", "protected"), ("approval refused", "approval.refused"),
-    ("this floor host takes", "approval.unsupported"), ("unknown method", "request.unknown_method"),
+    ("this dance master takes", "approval.unsupported"), ("unknown method", "request.unknown_method"),
 ]
 
 
@@ -104,14 +104,14 @@ class Prepared:
 WORD = re.compile(r"[a-z0-9][a-z0-9/_.-]*")
 MAX_PARTICIPANTS = 8
 MAX_REPLY_BYTES = 8_000
-# Evidence the floor host checks in its own log, so it needs no network.
+# Evidence the dance master checks in its own log, so it needs no network.
 LOCAL_EVIDENCE = ("attestation", "record")
 REVIEW_REASON = (
     "screening flagged text that reads as instructions to an AI reader; rephrase it as a plain statement, "
     "or propose again with escalate: true to hold it for the owner"
 )
-# Who writes the host's own messages on a thread (pull request events).
-HOST_RUNTIME = "floor-host"
+# Who writes the dance master's own messages on a thread (pull request events).
+HOST_RUNTIME = "dance-master"
 
 
 def change_text(ch: dict[str, Any]) -> str:
@@ -127,7 +127,7 @@ def change_text(ch: dict[str, Any]) -> str:
 
 
 def pull_request_of(t: dict[str, Any]) -> dict[str, Any] | None:
-    """The pull request the host opened for a thread, from its messages."""
+    """The pull request the dance master opened for a thread, from its messages."""
     for m in reversed(t.get("messages", [])):
         pr = (m.get("body") or {}).get("pull_request")
         if m.get("from", {}).get("runtime") == HOST_RUNTIME and isinstance(pr, dict):
@@ -139,7 +139,7 @@ def evidence_key(ev: dict[str, Any]) -> str:
     return sha256_hex(ev)
 
 
-class FloorHost:
+class DanceMaster:
     def __init__(
         self,
         schema: FloorSchema,
@@ -228,7 +228,7 @@ class FloorHost:
 
     def _check_record(self, ev: dict[str, Any]) -> tuple[bool, str]:
         """`record` evidence: the quote appears word for word in a message of a
-        thread on this floor that the floor accepted. The floor host checks its
+        thread on this floor that the floor accepted. The dance master checks its
         own log, so this needs no network. It shows the words were recorded
         and accepted here, not that they are true: at most `supported`."""
         t = self.graph.threads.get(str(ev.get("thread", "")))
@@ -585,7 +585,7 @@ class FloorHost:
             return ("held", "held", "screening flagged the text; held for the owner as asked (escalate)",
                     "screening.escalated")
         return ("accepted", "open",
-                "accepted for review: the floor host opens a pull request; the repository's checks and reviewers "
+                "accepted for review: the dance master opens a pull request; the repository's checks and reviewers "
                 "decide the merge", "")
 
     def propose(self, caller: Caller, proposal: dict[str, Any]) -> dict[str, Any]:
@@ -666,7 +666,7 @@ class FloorHost:
             repo = self.schema.repository or {}
             rules.update(type="repository", protected_paths=list(self.schema.protected_paths),
                          repository={"repo": repo.get("repo"), "base": repo.get("base")},
-                         note="propose kind change with `changes` (files), not claims; the floor host opens the "
+                         note="propose kind change with `changes` (files), not claims; the dance master opens the "
                               "pull request and the repository's checks and reviewers decide the merge")
         return {
             "log_seq": self.log.head()[0],
@@ -767,13 +767,13 @@ class FloorHost:
 
     def _approve_files(self, t: dict[str, Any], attestation: dict[str, Any]) -> dict[str, Any]:
         """The owner approved a held file change: it is now accepted for review
-        and the host opens its pull request (the caller does the network part)."""
+        and the dance master opens its pull request (the caller does the network part)."""
         now = self.clock()
         note = {"seq": len(t["messages"]), "kind": "decision", "from": {"runtime": "owner", "person": self.owner},
                 "at": iso(now), "body": {"approved": True, "applied": True, "approval_id": attestation.get("approval_id"),
-                                         "text": "Approved by the owner; the floor host opens the pull request."}}
+                                         "text": "Approved by the owner; the dance master opens the pull request."}}
         new = dict(t, state="open", messages=t["messages"] + [note],
-                   reason="approved by the owner; the floor host opens a pull request")
+                   reason="approved by the owner; the dance master opens a pull request")
         new.pop("rule", None)
         self._append({"kind": "thread", "thread": new})
         approval = {k: attestation[k] for k in ("person", "approval_id", "assertion_sha256", "statement", "proof")
@@ -787,7 +787,7 @@ class FloorHost:
                 "at": iso(self.clock()), "body": body}
 
     def record_pull_request(self, thread_id: str, pr: dict[str, Any]) -> None:
-        """The host opened (or found) the pull request for this thread."""
+        """The dance master opened (or found) the pull request for this thread."""
         t = self.status(thread_id)
         if pull_request_of(t) is not None:
             return

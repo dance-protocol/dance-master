@@ -1,8 +1,8 @@
-"""The three services a floor host plugs in. Dance names the interface; any
+"""The three services a dance master plugs in. Dance names the interface; any
 provider may fill it.
 
 Screener   text -> "allow" | "report" | "review" | "block". Raises when it
-           cannot answer, and the floor host then refuses the write (writes
+           cannot answer, and the dance master then refuses the write (writes
            fail closed). Shipped here: PatternScreener (local, basic) and
            HTTPScreener (any service that answers {"disposition": ...}; Parse
            is one).
@@ -10,7 +10,7 @@ Approver   verifies an owner's approval of one held change. Shipped here:
            OwnerKeyApprover (an Ed25519 key the owner holds). A passkey
            approver (WebAuthn) is another implementation; the statement it
            signs is the same approval/v1 record.
-Witness    countersigns log positions so a host cannot rewrite its history
+Witness    countersigns log positions so a dance master cannot rewrite its history
            unseen. Optional; none is shipped here.
 """
 
@@ -104,7 +104,7 @@ class HTTPScreener:
         body = json.dumps({"prompt": text, **self.extra}).encode()
         req = urllib.request.Request(self.url, data=body, method="POST", headers={
             "Authorization": f"Bearer {self._key}", "Content-Type": "application/json",
-            "User-Agent": "dance-host/0.1"})
+            "User-Agent": "dance-master/0.1"})
         out = json.loads(self.transport(req, self.timeout))
         disposition = out.get("disposition") if isinstance(out, dict) else None
         if disposition not in ("allow", "report", "review", "block"):
@@ -213,7 +213,7 @@ class OwnerKeyApprover:
         self.approved[approval_id] = thread
 
     def attestation_ok(self, ev: dict[str, Any], _claim_hash: str) -> bool:
-        """An approval counts only while the host applies the very thread it was
+        """An approval counts only while the dance master applies the very thread it was
         verified for; copied into another proposal, it never counts."""
         aid, thread = ev.get("approval_id"), ev.get("thread")
         if ev.get("type") != "attestation" or not isinstance(aid, str) or not isinstance(thread, str):

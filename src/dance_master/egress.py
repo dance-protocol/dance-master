@@ -33,7 +33,7 @@ SYSTEM_CA = "/etc/ssl/cert.pem"
 
 
 def tls_context() -> ssl.SSLContext:
-    """Verifying TLS context. The standalone CPython the floor host runs on
+    """Verifying TLS context. The standalone CPython the dance master runs on
     does not know where macOS keeps its CA bundle, so name the root-owned
     system file when it exists."""
     import os
@@ -109,7 +109,7 @@ def fetch(url: str, *, resolver: Resolver = _system_resolve, timeout: float = TI
     conn = Pinned(host, port, timeout=timeout, context=ctx)
     path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
     try:
-        conn.request("GET", path, headers={"User-Agent": "dance-host/0.1", "Accept": "application/json"})
+        conn.request("GET", path, headers={"User-Agent": "dance-master/0.1", "Accept": "application/json"})
         resp = conn.getresponse()
         body = resp.read(MAX_BYTES + 1)
     finally:

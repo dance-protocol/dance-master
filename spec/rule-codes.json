@@ -34,7 +34,7 @@
   "busy": "Too many watchers. Retry after retry_after_s.",
   "screening.unavailable": "Screening could not answer; writes fail closed.",
   "screening.block": "Screening blocked a reply.",
-  "host.off": "The floor host is switched off.",
+  "host.off": "The dance master is switched off.",
   "thread.not_found": "No such thread, or not one this runtime may read.",
   "thread.not_held": "The thread is not held, so there is nothing to decide.",
   "thread.closed": "The thread is closed to this kind of message.",

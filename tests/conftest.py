@@ -6,11 +6,11 @@ from typing import Any
 
 import pytest
 
-from dance_host.evidence import Checker
-from dance_host.host import Caller, FloorHost
-from dance_host.log import LogStore
-from dance_host.floor import FloorSchema
-from dance_host.receipts import Signer
+from dance_master.evidence import Checker
+from dance_master.host import Caller, DanceMaster
+from dance_master.log import LogStore
+from dance_master.floor import FloorSchema
+from dance_master.receipts import Signer
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,7 +20,7 @@ BOT = Caller("shared-bots", "alex", "bot")
 
 
 class World:
-    """Fakes for everything outside the floor host."""
+    """Fakes for everything outside the dance master."""
 
     def __init__(self) -> None:
         self.docs: dict[str, Any] = {"https://app.example.com/health": {"deployment": {"commit": "034f1d0"}}}
@@ -65,8 +65,8 @@ def world() -> World:
 
 @pytest.fixture
 def make_host(world: World):
-    def make(log: LogStore | None = None, signer: Signer | None = None) -> FloorHost:
-        return FloorHost(
+    def make(log: LogStore | None = None, signer: Signer | None = None) -> DanceMaster:
+        return DanceMaster(
             FloorSchema.load(ROOT / "tests/floor.json"),
             log or LogStore(),
             signer or Signer.generate(),
@@ -79,7 +79,7 @@ def make_host(world: World):
 
 
 @pytest.fixture
-def host(make_host) -> FloorHost:
+def host(make_host) -> DanceMaster:
     return make_host()
 
 

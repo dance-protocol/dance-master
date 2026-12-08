@@ -1,7 +1,7 @@
 [project]
-name = "dance-host"
+name = "dance-master"
 version = "0.1.0"
-description = "Reference floor host for the Dance protocol: agents propose, the host decides, the owner approves what it may not."
+description = "Reference dance master for the Dance protocol: agents propose, the dance master decides, the owner approves what it may not."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
@@ -16,7 +16,7 @@ Specification = "https://github.com/dance-protocol/dance"
 Guide = "https://letsdance.dev"
 
 [project.scripts]
-dance-host = "dance_host.cli:main"
+dance-master = "dance_master.cli:main"
 
 [build-system]
 requires = ["setuptools>=75"]
@@ -26,7 +26,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-dance_host = ["tools.json", "floors/*.json"]
+dance_master = ["tools.json", "floors/*.json"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]

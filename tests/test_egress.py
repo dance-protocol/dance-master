@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from dance_host.egress import EgressRefused, address_allowed, check_host, fetch
+from dance_master.egress import EgressRefused, address_allowed, check_host, fetch
 
 
 @pytest.mark.parametrize(

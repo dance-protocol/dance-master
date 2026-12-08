@@ -1,8 +1,8 @@
-"""`dance-host mcp`: a stdio MCP server for one agent, forwarding the five
-Dance tools to the floor host's socket with that agent's token.
+"""`dance-master mcp`: a stdio MCP server for one agent, forwarding the five
+Dance tools to the dance master's socket with that agent's token.
 
-The floor host is the only writer; this bridge holds no floor state. Each
-agent runs its own bridge with its own token, so the host knows who is
+The dance master is the only writer; this bridge holds no floor state. Each
+agent runs its own bridge with its own token, so the dance master knows who is
 calling from the token, never from a name the agent types.
 
 Implements the MCP subset an agent client needs: initialize, ping,
@@ -23,7 +23,7 @@ TOOLS = ("ask", "propose", "reply", "status", "watch")
 
 
 def tool_definitions() -> list[dict[str, Any]]:
-    data = json.loads(resources.files("dance_host").joinpath("tools.json").read_text(encoding="utf-8"))
+    data = json.loads(resources.files("dance_master").joinpath("tools.json").read_text(encoding="utf-8"))
     return [t for t in data["tools"] if t["name"] in TOOLS]
 
 
@@ -78,7 +78,7 @@ class Bridge:
                 reply = self.call(self.sock_path, {"id": self.next_id, "method": name, "token": self._token,
                                                    "params": params.get("arguments") or {}})
             except OSError as exc:
-                return self._ok(mid, self._text(f"floor host unreachable: {type(exc).__name__}", error=True))
+                return self._ok(mid, self._text(f"dance master unreachable: {type(exc).__name__}", error=True))
             if reply.get("ok"):
                 return self._ok(mid, self._text(json.dumps(reply["result"], ensure_ascii=False, indent=1)))
             err = reply.get("error") or {}

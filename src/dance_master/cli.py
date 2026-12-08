@@ -1,18 +1,18 @@
-"""dance-host: run a Dance floor on one machine.
+"""dance-master: run a Dance floor on one machine.
 
-  dance-host demo                       a two-minute tour on a scratch floor
-  dance-host init DIR --agent NAME ...  create a floor: schema, tokens, owner key
-      [--repo owner/name [--base main]]   a repository floor: the host opens the pull requests
-  dance-host serve DIR                  run the floor host on DIR/host.sock
-  dance-host mcp DIR --agent NAME       stdio MCP server for one agent
-  dance-host owner held|show|approve|decline DIR [THREAD]
-  dance-host token add|rotate|revoke|list DIR [NAME]   manage agent tokens
-  dance-host verify DIR                 check the log's hash chain and receipts
+  dance-master demo                       a two-minute tour on a scratch floor
+  dance-master init DIR --agent NAME ...  create a floor: schema, tokens, owner key
+      [--repo owner/name [--base main]]     a repository floor: the dance master opens the pull requests
+  dance-master serve DIR                  run the dance master on DIR/host.sock
+  dance-master mcp DIR --agent NAME       stdio MCP server for one agent
+  dance-master owner held|show|approve|decline DIR [THREAD]
+  dance-master token add|rotate|revoke|list DIR [NAME]   manage agent tokens
+  dance-master verify DIR                 check the log's hash chain and receipts
 
-Single-user mode. Every agent here runs as the same OS user as the floor host,
+Single-user mode. Every agent here runs as the same OS user as the dance master,
 so an agent with shell access could read the log file or the owner's key. The
 hash chain and receipts let you detect a rewrite; they do not prevent one.
-For separation, run the host as its own OS user (see the threat model).
+For separation, run the dance master as its own OS user (see the threat model).
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ from dance_spec.jcs import sha256_hex
 
 from .evidence import Checker, egress_fetch_json
 from .floor import FloorSchema
-from .host import FloorHost
+from .host import DanceMaster
 from .log import LogStore
 from .mcp import Bridge, read_token, socket_call
 from .receipts import verify as verify_receipt
@@ -58,7 +58,7 @@ def _write_private(path: Path, data: bytes) -> None:
 
 def example_schema(floor: str, repo: str | None = None, base: str | None = None) -> dict[str, Any]:
     name = "floors/repository.json" if repo else "floors/team-memory.json"
-    raw = json.loads(resources.files("dance_host").joinpath(name).read_text(encoding="utf-8"))
+    raw = json.loads(resources.files("dance_master").joinpath(name).read_text(encoding="utf-8"))
     raw["floor"] = floor
     if repo:
         raw["repository"] = {"repo": repo, "provider": "github", **({"base": base} if base else {})}
@@ -101,7 +101,7 @@ def init(d: Path, agents: list[str], floor: str, passphrase: str | None, owner: 
 
 def tokens(d: Path, action: str, name: str | None = None, cls: str = "bot") -> dict[str, Any]:
     """Issue, rotate, revoke and list runtime tokens. A token is a bearer
-    secret the floor host issues; it is stored only as its SHA-256, and its
+    secret the dance master issues; it is stored only as its SHA-256, and its
     name is the runtime identity every record carries. The running host reads
     runtimes.json at start, so restart it after a change."""
     reg_path = d / "runtimes.json"
@@ -136,11 +136,11 @@ def tokens(d: Path, action: str, name: str | None = None, cls: str = "bot") -> d
     tmp.write_text(json.dumps({"runtimes": reg}, indent=1) + "\n")
     tmp.replace(reg_path)
     return {"runtime": name, "action": action, "token_file": str(tok_file) if action != "revoke" else None,
-            "note": "restart dance-host serve to apply"}
+            "note": "restart dance-master serve to apply"}
 
 
 def repository_gateway(d: Path, schema: FloorSchema) -> Any:
-    """The host's GitHub access for a repository floor, with its own token."""
+    """The dance master's GitHub access for a repository floor, with its own token."""
     from .repository import GitHubGateway, load_token
 
     repo = schema.repository or {}
@@ -148,7 +148,7 @@ def repository_gateway(d: Path, schema: FloorSchema) -> Any:
 
 
 def build(d: Path, screener: Any = None, github: Any = None, follow: bool = True) -> tuple[Dispatcher, Any]:
-    """`github`: a GitHub client to use instead of one made from the host's
+    """`github`: a GitHub client to use instead of one made from the dance master's
     token (tests pass a fake). `follow`: run the pull request follower thread
     (tests step it by hand with Dispatcher.follow_repository)."""
     schema = FloorSchema.load(d / "floor.json")
@@ -161,7 +161,7 @@ def build(d: Path, screener: Any = None, github: Any = None, follow: bool = True
     if screener is None:
         key = os.environ.get("PARSE_API_KEY")
         screener = parse_screener(key) if key else PatternScreener()
-    host = FloorHost(schema, log, signer, checker, screener, owner=owner)
+    host = DanceMaster(schema, log, signer, checker, screener, owner=owner)
     registry = Registry.load(d / "runtimes.json", owner)
     gateway = None
     if schema.type == "repository":
@@ -183,11 +183,11 @@ def serve(d: Path, quiet: bool = False, github: Any = None, follow: bool = True)
     sock = str(d / "host.sock")
     srv = Server(sock, disp, {os.getuid()}, mode=0o600)
     if not quiet:
-        print(f"dance-host: floor {disp.host.schema.floor} on {sock}")
+        print(f"dance-master: floor {disp.host.schema.floor} on {sock}")
         print(f"  screener: {getattr(screener, 'name', 'custom')}; approvals: owner key; "
               f"log entries: {disp.host.log.head()[0] + 1}")
         if disp.host.repository_floor:
-            print(f"  repository: {disp.host.schema.repository['repo']}; this host opens the pull requests")
+            print(f"  repository: {disp.host.schema.repository['repo']}; this dance master opens the pull requests")
     return srv
 
 
@@ -216,7 +216,7 @@ def owner_decide(d: Path, thread_id: str, decision: str, key_path: Path | None =
     t = _owner_call(d, "status", thread=thread_id)
     if t.get("state") != "held":
         raise SystemExit(f"{thread_id} is {t.get('state')}, not held")
-    floor = json.loads((d / "floor.json").read_text())["floor"]
+    floor = t.get("floor") or json.loads((d / "floor.json").read_text())["floor"]  # as filed
     change = change_for(floor, t)
     h = sha256_hex(change)
     print(json.dumps(change, indent=1, ensure_ascii=False))
@@ -248,16 +248,16 @@ def verify_floor(d: Path) -> dict[str, Any]:
     return {"entries": n, "head": log.head()[1], "receipts_ok": good, "receipts_bad": bad}
 
 
-PUBLIC_SOURCE = "git+https://github.com/dance-protocol/floor-host"
+PUBLIC_SOURCE = "git+https://github.com/dance-protocol/dance-master"
 
 
 def launcher(exe: str | None = None) -> list[str]:
-    """The command that starts dance-host later. uvx runs it from a cache or
+    """The command that starts dance-master later. uvx runs it from a cache or
     temporary folder that can vanish, so then the line goes through uvx."""
-    exe = exe if exe is not None else (shutil.which("dance-host") or "dance-host")
+    exe = exe if exe is not None else (shutil.which("dance-master") or "dance-master")
     path = Path(exe).resolve()
     if "archive-v0" in path.parts or path.is_relative_to(Path(tempfile.gettempdir()).resolve()):
-        return ["uvx", "--from", PUBLIC_SOURCE, "dance-host"]
+        return ["uvx", "--from", PUBLIC_SOURCE, "dance-master"]
     return [exe]
 
 
@@ -315,7 +315,7 @@ def demo(d: Path | None, keep: bool) -> int:
                                                       "evidence": [{"type": "attestation", "person": "owner",
                                                                     "approval_id": "apr_made_up", "thread": "x",
                                                                     "assertion_sha256": "0" * 64}]}]})
-    step("agent-a forges an approval: still held, the host checks approvals itself", forged)
+    step("agent-a forges an approval: still held, the dance master checks approvals itself", forged)
     out = owner_decide(d, held["thread"], "approve", yes=True)
     step("the owner signs the exact change hash with the owner key: applied", out)
     step("anyone can check the log and the receipts", verify_floor(d))
@@ -336,7 +336,7 @@ def demo(d: Path | None, keep: bool) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="dance-host", description=__doc__.split("\n\n")[0])
+    p = argparse.ArgumentParser(prog="dance-master", description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("demo", help="a short tour on a scratch floor")
     s.add_argument("dir", nargs="?", type=Path)
@@ -349,7 +349,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--no-passphrase", action="store_true", help="store the owner key unencrypted (demos only)")
     s.add_argument("--repo", help="owner/name: make a repository floor whose host opens the pull requests")
     s.add_argument("--base", help="the branch pull requests target (default: the repository's default branch)")
-    s = sub.add_parser("serve", help="run the floor host")
+    s = sub.add_parser("serve", help="run the dance master")
     s.add_argument("dir", type=Path)
     s = sub.add_parser("mcp", help="stdio MCP server for one agent")
     s.add_argument("dir", type=Path)
@@ -382,13 +382,13 @@ def main(argv: list[str] | None = None) -> int:
         info = init(a.dir.resolve(), a.agent, a.floor or f"dance:local/{a.dir.name}", pw, a.owner, a.repo, a.base)
         print(f"floor {info['floor']} created in {a.dir}")
         if a.repo:
-            print(f"repository floor for {a.repo}: put the host's GitHub token in {a.dir}/github-token "
+            print(f"repository floor for {a.repo}: put the dance master's GitHub token in {a.dir}/github-token "
                   f"(chmod 600) or set GH_TOKEN when you serve. Give push rights to that account only, and a "
                   f"branch ruleset that lets only it push dance/* branches, so agents cannot route around the floor.")
         print(f"owner key fingerprint {info['owner_fingerprint']}; move {a.dir}/owner-key.pem off this "
               f"machine if agents here have shell access, and pass --key when you approve.")
         print(mcp_snippets(a.dir.resolve(), a.agent))
-        print(f"then: dance-host serve {a.dir}")
+        print(f"then: dance-master serve {a.dir}")
         return 0
     if a.cmd == "serve":
         srv = serve(a.dir.resolve())

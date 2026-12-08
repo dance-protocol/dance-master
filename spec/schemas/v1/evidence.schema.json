@@ -147,7 +147,7 @@
     },
     "thread": {
      "type": "string",
-     "description": "The held thread this approval was verified for. An approval counts only while the floor host applies that thread."
+     "description": "The held thread this approval was verified for. An approval counts only while the dance master applies that thread."
     }
    },
    "description": "An owner approval the host verified itself for this very thread. It has no signature of its own: the signed statement and proof are in the receipt (receipt.approval). A host ignores an attestation it did not verify for the thread it is applying."
@@ -179,7 +179,7 @@
      "pattern": "^[0-9a-f]{64}$"
     }
    },
-   "description": "Not normative in v1; the reference host does not check it."
+   "description": "Not normative in v1; the reference dance master does not check it."
   },
   {
    "type": "object",

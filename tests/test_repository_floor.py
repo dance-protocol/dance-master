@@ -1,4 +1,4 @@
-"""Repository floors: the floor host, not the agent, opens the pull request.
+"""Repository floors: the dance master, not the agent, opens the pull request.
 
 Every test runs against dance_github's in-memory GitHub, behind a real
 GitHubClient, so the HTTP requests (and their Authorization headers) are what
@@ -23,13 +23,13 @@ from dance_github.github import GitHubClient, GitHubError  # noqa: E402
 from jsonschema import Draft202012Validator  # noqa: E402
 from referencing import Registry as SchemaRegistry, Resource  # noqa: E402
 
-from dance_host import cli  # noqa: E402
-from dance_host.floor import FloorSchema, glob_regex  # noqa: E402
-from dance_host.host import HOST_RUNTIME, pull_request_of  # noqa: E402
-from dance_host.mcp import socket_call  # noqa: E402
-from dance_host.receipts import verify as verify_receipt  # noqa: E402
-from dance_host.repository import change_hash, load_token, pr_body  # noqa: E402
-from dance_host.services import PatternScreener, key_rp_id, sign_statement, statement  # noqa: E402
+from dance_master import cli  # noqa: E402
+from dance_master.floor import FloorSchema, glob_regex  # noqa: E402
+from dance_master.host import HOST_RUNTIME, pull_request_of  # noqa: E402
+from dance_master.mcp import socket_call  # noqa: E402
+from dance_master.receipts import verify as verify_receipt  # noqa: E402
+from dance_master.repository import change_hash, load_token, pr_body  # noqa: E402
+from dance_master.services import PatternScreener, key_rp_id, sign_statement, statement  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 HOST_TOKEN = "ghp_host_only_" + "h" * 30
@@ -38,7 +38,7 @@ REPO = "acme/widgets"
 
 @pytest.fixture
 def gh() -> FakeGitHub:
-    fake = FakeGitHub(owner="acme", name="widgets", login="dance-host-bot")
+    fake = FakeGitHub(owner="acme", name="widgets", login="dance-master-bot")
     fake.add_file("README.md", "# Widgets\n")
     fake.add_file("docs/old.md", "old\n")
     fake.add_file(".github/workflows/ci.yml", "on: push\n")
@@ -89,7 +89,7 @@ class Floor:
         from cryptography.hazmat.primitives import serialization
 
         key = serialization.load_pem_private_key((self.d / "owner-key.pem").read_bytes(), password=None)
-        from dance_host.services import change_for
+        from dance_master.services import change_for
         from dance_spec.jcs import sha256_hex
 
         st = statement(key_rp_id(key.public_key()), tid,

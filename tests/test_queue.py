@@ -12,7 +12,7 @@ import time
 
 import pytest
 
-from dance_host.server import MAX_QUEUED_PER_RUNTIME, Dispatcher, Registry, Ticket, Turns, token_digest
+from dance_master.server import MAX_QUEUED_PER_RUNTIME, Dispatcher, Registry, Ticket, Turns, token_digest
 from tests.conftest import change, fact
 
 A = "a-" + "a" * 40

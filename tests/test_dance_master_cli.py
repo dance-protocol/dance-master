@@ -1,4 +1,4 @@
-"""The single-user reference host : `dance-host demo` runs
+"""The single-user reference host : `dance-master demo` runs
 the whole loop with nothing but Python; owner approvals are checked by the
 host against the pinned key; the MCP bridge speaks the published tools."""
 
@@ -14,9 +14,9 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from dance_host import cli
-from dance_host.mcp import Bridge, socket_call, tool_definitions
-from dance_host.services import (HTTPScreener, PatternScreener, key_rp_id, sign_statement, statement)
+from dance_master import cli
+from dance_master.mcp import Bridge, socket_call, tool_definitions
+from dance_master.services import (HTTPScreener, PatternScreener, key_rp_id, sign_statement, statement)
 
 
 @pytest.fixture
@@ -64,10 +64,41 @@ def test_owner_approval_applies_the_exact_change(floor):
     assert cli.verify_floor(floor)["receipts_bad"] == 0
 
 
+def test_an_approval_filed_before_a_floor_rename_still_applies():
+    d = Path(tempfile.mkdtemp(prefix="dr", dir="/tmp"))
+    try:
+        cli.init(d, ["agent-a"], "dance:test/old-name", passphrase=None)
+        srv = cli.serve(d, quiet=True)
+        threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+        th = held_rule(d)
+        from dance_master.services import change_for
+        from dance_spec.jcs import sha256_hex
+
+        key = cli.load_owner_key(d / "owner-key.pem")
+        t0 = agent(d, "status", thread=th)["result"]
+        st = statement(key_rp_id(key.public_key()), th, sha256_hex(change_for("dance:test/old-name", t0)), "approve")
+        sig = sign_statement(key, st)  # signed before the rename
+        srv.shutdown()
+        srv.server_close()
+        schema = json.loads((d / "floor.json").read_text())
+        schema["floor"] = "dance:test/new-name"
+        (d / "floor.json").write_text(json.dumps(schema))
+        srv = cli.serve(d, quiet=True)
+        threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+        assert agent(d, "status", thread=th)["result"]["floor"] == "dance:test/old-name"
+        r = socket_call(str(d / "host.sock"), {"id": 1, "method": "decide", "params": {"statement": st, "sig": sig}})
+        assert r["ok"], r
+        assert agent(d, "status", thread=th)["result"]["state"] == "accepted"
+        srv.shutdown()
+        srv.server_close()
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
 def test_a_decision_signed_by_another_key_is_refused(floor):
     th = held_rule(floor)
     t = agent(floor, "status", thread=th)["result"]
-    from dance_host.services import change_for
+    from dance_master.services import change_for
     from dance_spec.jcs import sha256_hex
 
     mallory = Ed25519PrivateKey.generate()
@@ -125,7 +156,7 @@ def test_verify_detects_a_rewritten_log(floor):
     db = sqlite3.connect(floor / "data" / "floor.db")
     db.execute("UPDATE log SET body = replace(body, 'first', 'forged') WHERE body LIKE '%first%'")
     db.commit()
-    from dance_host.log import ChainError
+    from dance_master.log import ChainError
 
     with pytest.raises(ChainError):
         cli.verify_floor(floor)
@@ -189,7 +220,7 @@ def test_mcp_bridge_lists_the_five_tools_and_forwards_with_the_token():
 
 
 def test_packaged_tools_match_the_spec():
-    spec = Path(__file__).resolve().parents[1] / "src/dance_host/tools.json"
+    spec = Path(__file__).resolve().parents[1] / "src/dance_master/tools.json"
     names = [t["name"] for t in tool_definitions()]
     assert names == ["ask", "propose", "reply", "status", "watch"]
     props = json.loads(spec.read_text())["tools"][1]["inputSchema"]["properties"]["proposal"]["properties"]
@@ -197,14 +228,14 @@ def test_packaged_tools_match_the_spec():
 
 
 def test_connect_lines_use_uvx_when_run_from_a_temporary_folder(tmp_path):
-    from dance_host import cli
-    exe = str(Path(cli.tempfile.gettempdir()) / ".tmpX" / "archive-v0" / "abc" / "bin" / "dance-host")
+    from dance_master import cli
+    exe = str(Path(cli.tempfile.gettempdir()) / ".tmpX" / "archive-v0" / "abc" / "bin" / "dance-master")
     out = cli.mcp_snippets(tmp_path, ["a"], exe=exe)
-    assert f"claude mcp add dance-a -- uvx --from {cli.PUBLIC_SOURCE} dance-host mcp {tmp_path} --agent a" in out
+    assert f"claude mcp add dance-a -- uvx --from {cli.PUBLIC_SOURCE} dance-master mcp {tmp_path} --agent a" in out
     assert 'command = "uvx"' in out
-    assert f'args = ["--from", "{cli.PUBLIC_SOURCE}", "dance-host", "mcp", "{tmp_path}", "--agent", "a"]' in out
+    assert f'args = ["--from", "{cli.PUBLIC_SOURCE}", "dance-master", "mcp", "{tmp_path}", "--agent", "a"]' in out
 
 
 def test_connect_lines_keep_an_installed_path():
-    from dance_host import cli
-    assert cli.launcher("/opt/tools/bin/dance-host") == ["/opt/tools/bin/dance-host"]
+    from dance_master import cli
+    assert cli.launcher("/opt/tools/bin/dance-master") == ["/opt/tools/bin/dance-master"]
